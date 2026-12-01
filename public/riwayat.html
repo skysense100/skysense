@@ -212,7 +212,7 @@
     async function loadFullHistory() {
         try {
             // URL API Anda
-            const res = await fetch("http://192.168.1.197:3000/avgdata");
+            const res = await fetch("/avgdata");
             const data = await res.json();
 
             fullHistoryData = data;

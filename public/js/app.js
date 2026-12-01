@@ -1,215 +1,531 @@
-async function fetchLatestData() {
-    try {
-        const res = await fetch("/api/sensor/latest");
-        const d = await res.json();
-
-        document.getElementById("temperature").innerText = d.suhu + " °C";
-        document.getElementById("humidity").innerText = d.kelembapan + " %";
-        document.getElementById("wind").innerText = d.kecepatan_angin + " m/s";
-        document.getElementById("rainfall").innerText = d.curah_hujan + " mm";
-        document.getElementById("light").innerText = d.intensitas_cahaya + " lux";
-
-        checkAlert(d);
-        updateChart(d);
-
-    } catch (err) {
-        console.log("Error Fetching:", err);
-    }
-}
-
-async function loadHistory() {
-    const res = await fetch("/api/sensor/history");
-    const rows = await res.json();
-
-    const table = document.getElementById("historyTable");
-    table.innerHTML = "";
-
-    function formatWaktu(dateString) {
-        const d = new Date(dateString);
-        return d.toLocaleDateString("id-ID") + " " + d.toLocaleTimeString("id-ID");
-    }
-
-    rows.forEach(r => {
-        table.innerHTML += `
-            <tr>
-                <td>${formatWaktu(r.created_at)}</td>
-                <td>${r.suhu}</td>
-                <td>${r.kelembapan}</td>
-                <td>${r.kecepatan_angin}</td>
-                <td>${r.curah_hujan}</td>
-                <td>${r.intensitas_cahaya}</td>
-            </tr>
-        `;
-    });
-}
-
-function checkAlert(d) {
-    const box = document.getElementById("alertBox");
-
-    if (d.suhu > 35) {
-        box.innerText = "⚠ Suhu melebihi batas!";
-    } 
-    else if (d.kelembapan > 85) {
-        box.innerText = "⚠ Kelembapan sangat tinggi!";
-    }
-    else {
-        box.innerText = "Tidak ada peringatan.";
-    }
-}
-
-// CHART UNTUK SEMUA SENSOR
-let chart;
-
-document.addEventListener("DOMContentLoaded", () => {
-    const ctx = document.getElementById("sensorChart");
-
-    if (!ctx) {
-        console.error("Canvas sensorChart tidak ditemukan");
-        return;
-    }
-
-    chart = new Chart(ctx, {
-        type: "line",
-        data: {
-            labels: [],
-            datasets: [
-                { label: "Suhu (°C)", data: [], borderColor: "red", tension: 0.3 },
-                { label: "Kelembapan (%)", data: [], borderColor: "blue", tension: 0.3 },
-                { label: "Kecepatan Angin (m/s)", data: [], borderColor: "purple", tension: 0.3 },
-                { label: "Curah Hujan (mm)", data: [], borderColor: "orange", tension: 0.3 },
-                { label: "Cahaya (lux)", data: [], borderColor: "brown", tension: 0.3 }
-            ]
-        },
-        options: {
-            responsive: true,
-            maintainAspectRatio: false
-        }
-    });
- const socket = io();
-
-    socket.on("mqttData", (d) => {
-        if (!d) return;
-        updateChart(d);
-    });
-    console.log("Chart berhasil dibuat");
-});
-
-function updateChart(d) {
-
-    if (!chart || !d) return;
-    console.log("Hello world");
-
-    chart.data.labels.push(new Date().toLocaleTimeString());
-
-    chart.data.datasets[0].data.push(+d.suhu);
-    chart.data.datasets[1].data.push(+d.kelembapan);
-    chart.data.datasets[2].data.push(+d.kecepatan_angin);
-    chart.data.datasets[3].data.push(+d.curah_hujan);
-    chart.data.datasets[4].data.push(+d.intensitas_cahaya);
-
-    if (chart.data.labels.length > 20) {
-        chart.data.labels.shift();
-        chart.data.datasets.forEach(ds => ds.data.shift());
-    }
-
-    chart.update();
-}
-
-// Function BMKG
-// Function BMKG: Menampilkan semua data cuaca ke tabel
-async function loadBMKG() {
-    try {
-        const api = "http://192.168.1.197:3000/avgdata";
-        const res = await fetch(api);
-        const data = await res.json();
-
-        const table = document.getElementById("historyTable");
-        if (!table) return;
-
-        table.innerHTML = "";
-
-        function formatWaktu(dateString) {
-            const d = new Date(dateString);
-            return d.toLocaleDateString("id-ID") + " " + d.toLocaleTimeString("id-ID");
-        }
-
-        // DATA ADALAH ARRAY OBJECT
-        data.forEach(c => {
-            table.innerHTML += `
-                <tr>
-                    <td>${formatWaktu(c.tanggal)}</td>
-                    <td>${c.avg_temperature} °C</td>
-                    <td>${c.avg_humidity} %</td>
-                    <td>${c.avg_wind_speed} m/s</td>
-                    <td>${c.max_temperature} °C</td>
-                    <td>${c.min_temperature} °C</td>
-                    <td>${c.avg_ldr}</td>
-                </tr>
-            `;
-        });
-
-    } catch (err) {
-        console.error("Error loadBMKG:", err);
-    }
-}
 
 const socket = io();
 
-socket.on("mqttData", (d) => {
-    // CEGAH DATA KOSONG
-    if (!d) return;
-     const now = new Date();
-    const jam = now.toLocaleTimeString("id-ID", {
+const API_LATEST = "/api/ecowitt/latest";
+const API_HISTORY = "/api/ecowitt/history";
+
+let sensorChart = null;
+let sensorHistory = [];
+
+const elements = {
+    currentTime: document.getElementById("currentTime"),
+    currentStatus: document.getElementById("currentStatus"),
+    currentTemp: document.getElementById("currentTemp"),
+    temperature: document.getElementById("temperature"),
+    humidity: document.getElementById("humidity"),
+    arahangin: document.getElementById("arahangin"),
+    wind: document.getElementById("wind"),
+    rainfall: document.getElementById("rainfall"),
+    light: document.getElementById("light"),
+    historyTable: document.getElementById("historyTable")
+};
+
+// ========================================
+// 1. JAM AKTUAL WIB
+// ========================================
+
+function updateLiveClock() {
+    const now = new Date();
+
+    const parts = new Intl.DateTimeFormat("id-ID", {
+        timeZone: "Asia/Jakarta",
         hour: "2-digit",
         minute: "2-digit",
-        second: "2-digit"
+        second: "2-digit",
+        hourCycle: "h23"
+    }).formatToParts(now);
+
+    const values = {};
+
+    parts.forEach(part => {
+        if (part.type !== "literal") {
+            values[part.type] = part.value;
+        }
     });
 
-
-        document.getElementById("currentTime").innerText = jam;
-
-            document.getElementById("currentStatus").innerText = "Suhu Saat Ini";
-
-document.getElementById("currentTemp").innerText =
-    parseFloat(d.suhu).toFixed(2) + " °C";
-
-document.getElementById("temperature").innerText =
-    parseFloat(d.suhu).toFixed(2) + " °C";
-    document.getElementById("humidity").innerText = d.kelembapan + " %";
-    document.getElementById("arahangin").innerText = getWindDirectionText(d.arahangin )?? "--";
-    document.getElementById("wind").innerText = d.kecepatan_angin + " m/s";
-    document.getElementById("rainfall").innerText = d.curah_hujan + " mm";
-    document.getElementById("light").innerText = d.intensitas_cahaya + " lux";
-
-    // optional
-    if (typeof checkAlert === "function") checkAlert(d);
-    if (typeof updateChart === "function") updateChart(d);
-});
-function getWindDirectionText(degree) {
-    if (degree == null) return "-";
-    if (degree >= 337.5 || degree < 22.5) return "Utara";
-    if (degree < 67.5) return "Timur Laut";
-    if (degree < 112.5) return "Timur";
-    if (degree < 157.5) return "Tenggara";
-    if (degree < 202.5) return "Selatan";
-    if (degree < 247.5) return "Barat Daya";
-    if (degree < 292.5) return "Barat";
-    return "Barat Laut";
+    elements.currentTime.textContent =
+        `${values.hour}.${values.minute}.${values.second}`;
 }
 
+// ========================================
+// 2. HELPER FUNCTIONS
+// ========================================
 
-// Panggil function langsung
-loadBMKG();
+function getNumber(value) {
+    if (value === null || value === undefined || value === "") {
+        return null;
+    }
 
-// Jika ingin auto refresh setiap 2 detik
-// setInterval(loadBMKG, 2000);
+    const number = Number(value);
 
+    return Number.isFinite(number) ? number : null;
+}
 
-//setInterval(fetchLatestData, 2000);
-//setInterval(loadHistory, 5000);
-setInterval(loadBMKG, 2000);
+function formatNumber(value, digits = 1) {
+    const number = getNumber(value);
 
-//fetchLatestData();
-//BMKGData();
-loadBMKG();
-//loadHistory();
+    return number === null
+        ? "--"
+        : number.toFixed(digits);
+}
+
+function parseDate(value) {
+    if (!value) return null;
+
+    let dateString = String(value);
+
+    // MySQL DATETIME dianggap sebagai waktu WIB.
+    if (
+        /^\d{4}-\d{2}-\d{2}[ T]/.test(dateString) &&
+        !/(Z|[+-]\d{2}:\d{2})$/i.test(dateString)
+    ) {
+        dateString = dateString.replace(" ", "T") + "+07:00";
+    }
+
+    const date = new Date(dateString);
+
+    return Number.isNaN(date.getTime()) ? null : date;
+}
+
+function formatTime(value) {
+    const date = parseDate(value);
+
+    if (!date) return "--:--";
+
+    return date.toLocaleTimeString("id-ID", {
+        timeZone: "Asia/Jakarta",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23"
+    });
+}
+
+function formatDateTime(value) {
+    const date = parseDate(value);
+
+    if (!date) return "-";
+
+    return date.toLocaleString("id-ID", {
+        timeZone: "Asia/Jakarta",
+        day: "2-digit",
+        month: "short",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23"
+    });
+}
+
+// ========================================
+// 3. KONVERSI ARAH ANGIN
+// ========================================
+
+function getWindDirection(degrees) {
+    const value = getNumber(degrees);
+
+    if (value === null) return "--";
+
+    const directions = [
+        "U", "UTL", "TL", "TTL",
+        "T", "TTG", "TG", "STG",
+        "S", "SBD", "BD", "BBD",
+        "B", "BBL", "BL", "UBL"
+    ];
+
+    const index = Math.round(value / 22.5) % 16;
+
+    return `${directions[index]} (${value}°)`;
+}
+
+// ========================================
+// 4. UPDATE DASHBOARD
+// ========================================
+
+function updateDashboard(data) {
+    if (!data) return;
+
+    const temperature = getNumber(data.temperature_c);
+    const humidity = getNumber(data.relative_humidity_pct);
+    const windSpeed = getNumber(data.wind_speed_mps);
+    const windDirection = getNumber(data.wind_direction_deg);
+    const rainfall = getNumber(data.rainfall_mm);
+    const solar = getNumber(data.solar_radiation_wm2);
+
+    // Suhu
+    elements.currentTemp.textContent =
+        formatNumber(temperature);
+
+    elements.temperature.textContent =
+        `${formatNumber(temperature)} °C`;
+
+    // Kelembapan
+    elements.humidity.textContent =
+        `${formatNumber(humidity, 0)}%`;
+
+    // Arah angin
+    elements.arahangin.textContent =
+        getWindDirection(windDirection);
+
+    // Kecepatan angin
+    elements.wind.textContent =
+        `${formatNumber(windSpeed)} m/s`;
+
+    // Curah hujan harian
+    elements.rainfall.textContent =
+        `${formatNumber(rainfall)} mm`;
+
+    // Radiasi matahari
+    elements.light.textContent =
+        `${formatNumber(solar)} W/m²`;
+
+    // Status data
+    elements.currentStatus.textContent =
+        "Data Aktual Ecowitt";
+
+    // Jam tidak diambil dari timestamp sensor.
+    // Jam diperbarui oleh updateLiveClock().
+}
+
+// ========================================
+// 5. MEMBUAT GRAFIK SENSOR
+// ========================================
+
+function createChart() {
+    const canvas = document.getElementById("sensorChart");
+
+    if (!canvas || typeof Chart === "undefined") {
+        console.error(
+            "[Chart] Chart.js atau canvas sensorChart tidak ditemukan."
+        );
+        return;
+    }
+
+    sensorChart = new Chart(canvas, {
+        type: "line",
+
+        data: {
+            labels: [],
+
+            datasets: [
+                {
+                    label: "Suhu (°C)",
+                    data: [],
+                    borderColor: "#ef4444",
+                    backgroundColor: "rgba(239, 68, 68, 0.1)",
+                    borderWidth: 2,
+                    tension: 0.35,
+                    fill: true,
+                    yAxisID: "y"
+                },
+                {
+                    label: "Kelembapan (%)",
+                    data: [],
+                    borderColor: "#3b82f6",
+                    backgroundColor: "rgba(59, 130, 246, 0.08)",
+                    borderWidth: 2,
+                    tension: 0.35,
+                    fill: false,
+                    yAxisID: "y1"
+                },
+                {
+                    label: "Angin (m/s)",
+                    data: [],
+                    borderColor: "#16a34a",
+                    borderWidth: 2,
+                    tension: 0.35,
+                    fill: false,
+                    yAxisID: "y"
+                }
+            ]
+        },
+
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+
+            interaction: {
+                mode: "index",
+                intersect: false
+            },
+
+            plugins: {
+                legend: {
+                    display: true,
+                    position: "bottom"
+                }
+            },
+
+            scales: {
+                x: {
+                    title: {
+                        display: true,
+                        text: "Waktu"
+                    }
+                },
+
+                y: {
+                    type: "linear",
+                    position: "left",
+                    title: {
+                        display: true,
+                        text: "Suhu / Kecepatan Angin"
+                    }
+                },
+
+                y1: {
+                    type: "linear",
+                    position: "right",
+                    min: 0,
+                    max: 100,
+
+                    title: {
+                        display: true,
+                        text: "Kelembapan (%)"
+                    },
+
+                    grid: {
+                        drawOnChartArea: false
+                    }
+                }
+            }
+        }
+    });
+}
+
+// ========================================
+// 6. UPDATE GRAFIK
+// ========================================
+
+function updateChart() {
+    if (!sensorChart) return;
+
+    const ordered = [...sensorHistory].sort((a, b) => {
+        return parseDate(a.observed_at) - parseDate(b.observed_at);
+    });
+
+    sensorChart.data.labels = ordered.map(row => {
+        return formatTime(row.observed_at);
+    });
+
+    sensorChart.data.datasets[0].data = ordered.map(row => {
+        return getNumber(row.temperature_c);
+    });
+
+    sensorChart.data.datasets[1].data = ordered.map(row => {
+        return getNumber(row.relative_humidity_pct);
+    });
+
+    sensorChart.data.datasets[2].data = ordered.map(row => {
+        return getNumber(row.wind_speed_mps);
+    });
+
+    sensorChart.update("none");
+}
+
+// ========================================
+// 7. UPDATE TABEL RIWAYAT
+// ========================================
+
+function updateHistoryTable() {
+    const tbody = elements.historyTable;
+
+    if (!tbody) return;
+
+    tbody.replaceChildren();
+
+    sensorHistory.slice(0, 20).forEach(data => {
+        const row = document.createElement("tr");
+
+        const values = [
+            formatDateTime(data.observed_at),
+            `${formatNumber(data.temperature_c)} °C`,
+            `${formatNumber(data.relative_humidity_pct, 0)}%`,
+            `${formatNumber(data.wind_speed_mps)} m/s`,
+            `${formatNumber(data.rainfall_mm)} mm`,
+            `${formatNumber(data.solar_radiation_wm2)} W/m²`
+        ];
+
+        values.forEach(value => {
+            const cell = document.createElement("td");
+
+            cell.textContent = value;
+
+            row.appendChild(cell);
+        });
+
+        tbody.appendChild(row);
+    });
+}
+
+// ========================================
+// 8. MENAMBAHKAN DATA KE RIWAYAT
+// ========================================
+
+function addHistoryData(data) {
+    if (!data || !data.observed_at) return;
+
+    const existingIndex = sensorHistory.findIndex(row => {
+        return (
+            row.device_id === data.device_id &&
+            row.observed_at === data.observed_at
+        );
+    });
+
+    if (existingIndex !== -1) {
+        sensorHistory[existingIndex] = data;
+    } else {
+        sensorHistory.unshift(data);
+    }
+
+    sensorHistory.sort((a, b) => {
+        return parseDate(b.observed_at) - parseDate(a.observed_at);
+    });
+
+    sensorHistory = sensorHistory.slice(0, 50);
+
+    updateHistoryTable();
+    updateChart();
+}
+
+// ========================================
+// 9. MENGAMBIL DATA SENSOR TERBARU
+// ========================================
+
+async function fetchLatestData() {
+    try {
+        const response = await fetch(API_LATEST);
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        if (result.success && result.data) {
+            updateDashboard(result.data);
+
+            console.log(
+                "[Dashboard] Latest Ecowitt data:",
+                result.data
+            );
+        } else {
+            elements.currentStatus.textContent =
+                "Belum ada data sensor";
+        }
+
+    } catch (error) {
+        console.error(
+            "[Dashboard] Latest data error:",
+            error
+        );
+
+        elements.currentStatus.textContent =
+            "Gagal mengambil data";
+    }
+}
+
+// ========================================
+// 10. MENGAMBIL RIWAYAT SENSOR
+// ========================================
+
+async function fetchHistoryData() {
+    try {
+        const response = await fetch(
+            `${API_HISTORY}?limit=50`
+        );
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
+        const result = await response.json();
+
+        if (
+            result.success &&
+            Array.isArray(result.data)
+        ) {
+            sensorHistory = result.data;
+
+            sensorHistory.sort((a, b) => {
+                return parseDate(b.observed_at) -
+                    parseDate(a.observed_at);
+            });
+
+            updateHistoryTable();
+            updateChart();
+
+            console.log(
+                `[Dashboard] ${sensorHistory.length} historical records loaded`
+            );
+        }
+
+    } catch (error) {
+        console.error(
+            "[Dashboard] History error:",
+            error
+        );
+    }
+}
+
+// ========================================
+// 11. SOCKET.IO CONNECTION
+// ========================================
+
+socket.on("connect", () => {
+    console.log(
+        "[Socket.IO] Connected:",
+        socket.id
+    );
+});
+
+socket.on("ecowittData", (data) => {
+    console.log(
+        "[Ecowitt] New sensor reading:",
+        data
+    );
+
+    updateDashboard(data);
+    addHistoryData(data);
+});
+
+socket.on("disconnect", () => {
+    console.warn(
+        "[Socket.IO] Disconnected"
+    );
+});
+
+// ========================================
+// 12. INITIALIZE DASHBOARD
+// ========================================
+
+document.addEventListener("DOMContentLoaded", async () => {
+
+    // Membuat grafik
+    createChart();
+
+    // Menampilkan jam aktual WIB
+    updateLiveClock();
+
+    // Jam berubah setiap 1 detik
+    setInterval(updateLiveClock, 1000);
+
+    // Mengambil data awal
+    await Promise.all([
+        fetchLatestData(),
+        fetchHistoryData()
+    ]);
+
+    // Update kartu sensor setiap 5 detik
+    setInterval(() => {
+        fetchLatestData();
+    }, 5000);
+
+    // Update grafik dan tabel setiap 5 detik
+    setInterval(() => {
+        fetchHistoryData();
+    }, 5000);
+
+    console.log("[Dashboard] Initialization complete.");
+});

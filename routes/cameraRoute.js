@@ -15,6 +15,14 @@ function generateRecommendation(suhu, kelembapan, hujan) {
 router.get("/recommend", (req, res) => {
     db.query("SELECT * FROM sensor_data ORDER BY id DESC LIMIT 1", (err, rows)=>{
         if(err) return res.json({error: err});
+        if(!rows || rows.length === 0) {
+            return res.json({
+                rekomendasi: "Belum ada data sensor.",
+                suhu: null,
+                kelembapan: null,
+                curah_hujan: null
+            });
+        }
 
         const { suhu, kelembapan, curah_hujan } = rows[0];
 
