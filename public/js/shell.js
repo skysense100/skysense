@@ -373,4 +373,32 @@ document.addEventListener("DOMContentLoaded", () => {
         refreshGlobalStatus({ force: true });
         window.setInterval(() => refreshGlobalStatus(), STATUS_POLL_INTERVAL_MS);
     }
+
+    if ("serviceWorker" in navigator && window.isSecureContext) {
+        const registerServiceWorker = () => {
+            navigator.serviceWorker.register("/service-worker.js", { scope: "/" })
+                .then(registration => {
+                    registration.addEventListener("updatefound", () => {
+                        const installingWorker = registration.installing;
+                        if (!installingWorker) {
+                            return;
+                        }
+                        installingWorker.addEventListener("statechange", () => {
+                            if (installingWorker.state === "installed" && navigator.serviceWorker.controller) {
+                                console.info("[PWA] Versi aset SkySense baru siap digunakan pada navigasi berikutnya.");
+                            }
+                        });
+                    });
+                })
+                .catch(error => {
+                    console.warn("[PWA] Registrasi Service Worker dilewati:", error && error.message ? error.message : error);
+                });
+        };
+
+        if (document.readyState === "complete") {
+            registerServiceWorker();
+        } else {
+            window.addEventListener("load", registerServiceWorker, { once: true });
+        }
+    }
 });
