@@ -1,125 +1,79 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-<title>SkySense Grafik</title>
-
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-<link rel="stylesheet" href="css/style.css">
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Grafik riwayat pembacaan aktual SkySense.">
+    <title>Grafik Sensor | SkySense</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a1929'/%3E%3Cpath d='M9 21h14a4 4 0 0 0 .6-7.95A6 6 0 0 0 12.2 10.7 4.5 4.5 0 0 0 9 21z' fill='%2367d4f2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{if(localStorage.getItem("skysense.sidebarCollapsed")==="true"){document.documentElement.classList.add("sidebar-collapsed","sidebar-preload");}}catch(e){}</script>
+    <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-<input type="checkbox" id="drawerToggle" class="drawer-checkbox">
-<label for="drawerToggle" class="drawer-overlay"></label>
-
-<!-- SIDEBAR -->
-<aside class="drawer-sidebar">
-
-<div class="sidebar-header">
-<div class="logo-box">
-<i class="fa-solid fa-cloud-bolt"></i>
-<h2 class="logo">SkySense</h2>
-</div>
-<label for="drawerToggle" class="close-btn">
-<i class="fa-solid fa-xmark"></i>
-</label>
-</div>
-
-<nav>
-    <a href="index.html" class="active"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
-    <a href="grafik.html"><i class="fa-solid fa-chart-line"></i> Grafik Sensor</a>
-    <a href="prediksi.html" class="active"><i class="fa-solid fa-chart-area"></i> Prediksi Suhu</a>
-    <a href="riwayat.html"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat</a>
-    <a href="camera.html"><i class="fa-solid fa-video"></i> Profile</a>
-</nav>
-
-</aside>
-
-<div class="layout">
-
-<!-- TOPBAR -->
-<header class="topbar">
-
-<div class="header-left">
-
-<label for="drawerToggle" class="menu-btn">
-<i class="fa-solid fa-bars"></i>
-</label>
-
-<div class="top-title">
-<h1>Grafik Monitoring Sensor</h1>
-</div>
-
-</div>
-
-</header>
-
-<!-- CONTENT -->
-<main class="content">
-
-<div class="dashboard-grid">
-
-<div class="chart-grid">
-
-<div class="chart-card">
-<div class="card-header">
-<h2><i class="fa-solid fa-temperature-half"></i> Suhu</h2>
-</div>
-<div class="chart-box">
-<canvas id="chartTemp"></canvas>
-</div>
-</div>
-
-<div class="chart-card">
-<div class="card-header">
-<h2><i class="fa-solid fa-droplet"></i> Kelembapan</h2>
-</div>
-<div class="chart-box">
-<canvas id="chartHumidity"></canvas>
-</div>
-</div>
-
-<div class="chart-card">
-<div class="card-header">
-<h2><i class="fa-solid fa-wind"></i> Angin</h2>
-</div>
-<div class="chart-box">
-<canvas id="chartWind"></canvas>
-</div>
-</div>
-
-<div class="chart-card">
-<div class="card-header">
-<h2><i class="fa-solid fa-cloud-rain"></i> Hujan</h2>
-</div>
-<div class="chart-box">
-<canvas id="chartRain"></canvas>
-</div>
-</div>
-
-<div class="chart-card">
-<div class="card-header">
-<h2><i class="fa-solid fa-sun"></i> Cahaya</h2>
-</div>
-<div class="chart-box">
-<canvas id="chartLight"></canvas>
-</div>
-</div>
-
-</div>
-
-</main>
-
-</div>
-
-<script src="js/grafik.js"></script>
-
+    <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+    <button class="drawer-overlay" id="navOverlay" type="button" aria-label="Tutup menu navigasi"></button>
+    <aside class="drawer-sidebar" id="appSidebar" aria-label="Navigasi utama">
+        <div class="sidebar-header">
+            <a class="logo-box" href="index.html" aria-label="Beranda SkySense">
+                <span class="logo-mark" aria-hidden="true"><i class="fa-solid fa-cloud-bolt"></i></span>
+                <span class="logo-text"><span class="logo">SkySense</span></span>
+            </a>
+            <button class="icon-button sidebar-collapse" id="sidebarCollapse" type="button" aria-label="Ciutkan sidebar navigasi" aria-expanded="true" title="Ciutkan sidebar"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
+            <button class="icon-button sidebar-close" id="navClose" type="button" aria-label="Tutup menu navigasi"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+        </div>
+        <nav aria-label="Menu halaman">
+            <a href="index.html" title="Dashboard"><i class="fa-solid fa-table-columns" aria-hidden="true"></i><span class="nav-label">Dashboard</span></a>
+            <a class="active" href="grafik.html" aria-current="page" title="Grafik Sensor"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span class="nav-label">Grafik Sensor</span></a>
+            <a href="riwayat.html" title="Riwayat"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span class="nav-label">Riwayat</span></a>
+            <a href="status.html" title="Status Sistem"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><span class="nav-label">Status Sistem</span></a>
+            <a href="camera.html" title="Tentang SkySense"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span class="nav-label">Tentang SkySense</span></a>
+        </nav>
+    </aside>
+    <div class="layout">
+        <header class="topbar topbar-with-nav">
+            <div class="header-left">
+                <button class="icon-button nav-toggle" id="navToggle" type="button" aria-label="Buka menu navigasi" aria-controls="appSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="nav-toggle-label">Menu</span></button>
+                <div class="top-title"><p class="topbar-label">Grafik Sensor</p></div>
+                <nav class="sensor-topbar" id="sensorChartTopbar" aria-label="Filter tampilan grafik sensor">
+                    <button class="sensor-topbar-btn is-active" type="button" data-chart-filter="all" aria-pressed="true">Semua Chart</button>
+                    <button class="sensor-topbar-btn" type="button" data-chart-filter="temp" aria-pressed="false">Suhu</button>
+                    <button class="sensor-topbar-btn" type="button" data-chart-filter="humidity" aria-pressed="false">Kelembapan</button>
+                    <button class="sensor-topbar-btn" type="button" data-chart-filter="wind" aria-pressed="false">Kecepatan Angin</button>
+                    <button class="sensor-topbar-btn" type="button" data-chart-filter="windDir" aria-pressed="false">Arah Angin</button>
+                    <button class="sensor-topbar-btn" type="button" data-chart-filter="rain" aria-pressed="false">Curah Hujan</button>
+                    <button class="sensor-topbar-btn" type="button" data-chart-filter="solar" aria-pressed="false">Radiasi Matahari</button>
+                </nav>
+            </div>
+        </header>
+        <main class="content" id="mainContent">
+            <section class="page-intro">
+                <div><h1>Tren pembacaan aktual</h1><p>Rentang waktu dihitung dari observasi terakhir yang tersedia.</p></div>
+            </section>
+            <section class="controls-panel" aria-label="Kontrol grafik">
+                <div class="control-group">
+                    <div class="field"><label for="rangeSelect">Rentang observasi</label><select id="rangeSelect"><option value="24">24 jam terakhir</option><option value="72">72 jam terakhir</option><option value="168">7 hari terakhir</option></select></div>
+                </div>
+                <button class="button secondary" id="refreshCharts" type="button"><i class="fa-solid fa-rotate" aria-hidden="true"></i>Muat ulang data</button>
+            </section>
+            <section class="notice" id="chartStatus" role="status" aria-live="polite" hidden><i class="fa-solid fa-circle-info" aria-hidden="true"></i><div><h2>Memuat grafik</h2><p>Mengambil observasi aktual dari server.</p></div></section>
+            <section class="chart-grid" id="sensorChartGrid" aria-label="Grafik parameter sensor">
+                <article class="chart-card" data-chart-key="temp"><div class="card-header"><div><h2><i class="fa-solid fa-temperature-half" aria-hidden="true"></i>Suhu</h2><p>Derajat Celsius (°C)</p></div></div><div class="chart-box"><canvas id="chartTemp" role="img" aria-label="Grafik suhu"></canvas><div class="chart-state" id="stateTemp" hidden>Tidak ada pembacaan suhu pada rentang ini.</div></div></article>
+                <article class="chart-card" data-chart-key="humidity"><div class="card-header"><div><h2><i class="fa-solid fa-droplet" aria-hidden="true"></i>Kelembapan</h2><p>Persen (%)</p></div></div><div class="chart-box"><canvas id="chartHumidity" role="img" aria-label="Grafik kelembapan"></canvas><div class="chart-state" id="stateHumidity" hidden>Tidak ada pembacaan kelembapan pada rentang ini.</div></div></article>
+                <article class="chart-card" data-chart-key="wind"><div class="card-header"><div><h2><i class="fa-solid fa-wind" aria-hidden="true"></i>Kecepatan angin</h2><p>Meter per detik (m/s)</p></div></div><div class="chart-box"><canvas id="chartWind" role="img" aria-label="Grafik kecepatan angin"></canvas><div class="chart-state" id="stateWind" hidden>Tidak ada pembacaan kecepatan angin pada rentang ini.</div></div></article>
+                <article class="chart-card" data-chart-key="windDir"><div class="card-header"><div><h2><i class="fa-regular fa-compass" aria-hidden="true"></i>Arah angin</h2><p>Derajat kompas (0° - 360°)</p></div></div><div class="chart-box"><canvas id="chartWindDir" role="img" aria-label="Grafik arah angin"></canvas><div class="chart-state" id="stateWindDir" hidden>Tidak ada pembacaan arah angin pada rentang ini.</div></div></article>
+                <article class="chart-card" data-chart-key="rain"><div class="card-header"><div><h2><i class="fa-solid fa-cloud-rain" aria-hidden="true"></i>Curah hujan</h2><p>Akumulasi harian dan intensitas per jam</p></div></div><div class="chart-box"><canvas id="chartRain" role="img" aria-label="Grafik curah hujan harian dan intensitas hujan"></canvas><div class="chart-state" id="stateRain" hidden>Tidak ada pembacaan curah hujan pada rentang ini.</div></div></article>
+                <article class="chart-card" data-chart-key="solar"><div class="card-header"><div><h2><i class="fa-solid fa-sun" aria-hidden="true"></i>Radiasi matahari</h2><p>Watt per meter persegi (W/m²)</p></div></div><div class="chart-box"><canvas id="chartSolar" role="img" aria-label="Grafik radiasi matahari"></canvas><div class="chart-state" id="stateSolar" hidden>Tidak ada pembacaan radiasi matahari pada rentang ini.</div></div></article>
+            </section>
+            <p class="chart-caption">Garis tidak melintasi jeda observasi lebih dari 15 menit. Tooltip menunjukkan waktu pengamatan lengkap dalam WIB.</p>
+        </main>
+    </div>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/grafik.js"></script>
 </body>
 </html>

@@ -1,406 +1,58 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
-
 <head>
-
-    <meta charset="UTF-8">
-
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
-
-    <title>Prediksi Cuaca | SkySense</title>
-
-    <link
-        href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap"
-        rel="stylesheet"
-    >
-
-    <link
-        rel="stylesheet"
-        href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
-    >
-
-    <link
-        rel="stylesheet"
-        href="css/style.css"
-    >
-
-    <script
-        src="https://cdn.jsdelivr.net/npm/chart.js"
-    ></script>
-
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Status halaman prediksi legacy SkySense.">
+    <title>Prediksi Legacy | SkySense</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a1929'/%3E%3Cpath d='M9 21h14a4 4 0 0 0 .6-7.95A6 6 0 0 0 12.2 10.7 4.5 4.5 0 0 0 9 21z' fill='%2367d4f2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{if(localStorage.getItem("skysense.sidebarCollapsed")==="true"){document.documentElement.classList.add("sidebar-collapsed","sidebar-preload");}}catch(e){}</script>
+    <link rel="stylesheet" href="css/style.css">
 </head>
-
-
 <body>
-
-
-    <input
-        type="checkbox"
-        id="drawerToggle"
-        class="drawer-checkbox"
-    >
-
-
-    <label
-        for="drawerToggle"
-        class="drawer-overlay"
-    ></label>
-
-
-    <!-- SIDEBAR -->
-
-    <aside class="drawer-sidebar">
-
+    <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+    <button class="drawer-overlay" id="navOverlay" type="button" aria-label="Tutup menu navigasi"></button>
+    <aside class="drawer-sidebar" id="appSidebar" aria-label="Navigasi utama">
         <div class="sidebar-header">
-
-            <div class="logo-box">
-
-                <i class="fa-solid fa-cloud-bolt"></i>
-
-                <h2 class="logo">
-                    SkySense
-                </h2>
-
-            </div>
-
-
-            <label
-                for="drawerToggle"
-                class="close-btn"
-            >
-                <i class="fa-solid fa-xmark"></i>
-            </label>
-
+            <a class="logo-box" href="index.html" aria-label="Beranda SkySense">
+                <span class="logo-mark" aria-hidden="true"><i class="fa-solid fa-cloud-bolt"></i></span>
+                <span class="logo-text"><span class="logo">SkySense</span></span>
+            </a>
+            <button class="icon-button sidebar-collapse" id="sidebarCollapse" type="button" aria-label="Ciutkan sidebar navigasi" aria-expanded="true" title="Ciutkan sidebar"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
+            <button class="icon-button sidebar-close" id="navClose" type="button" aria-label="Tutup menu navigasi"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
-
-
-        <nav>
-
-            <a href="index.html">
-
-                <i class="fa-solid fa-table-columns"></i>
-
-                Dashboard
-
-            </a>
-
-
-            <a href="grafik.html">
-
-                <i class="fa-solid fa-chart-line"></i>
-
-                Grafik Sensor
-
-            </a>
-
-
-            <a
-                href="prediksi.html"
-                class="active"
-            >
-
-                <i class="fa-solid fa-chart-area"></i>
-
-                Prediksi Cuaca
-
-            </a>
-
-
-            <a href="riwayat.html">
-
-                <i class="fa-solid fa-clock-rotate-left"></i>
-
-                Riwayat
-
-            </a>
-
+        <nav aria-label="Menu halaman">
+            <a href="index.html" title="Dashboard"><i class="fa-solid fa-table-columns" aria-hidden="true"></i><span class="nav-label">Dashboard</span></a>
+            <a href="grafik.html" title="Grafik Sensor"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span class="nav-label">Grafik Sensor</span></a>
+            <a href="riwayat.html" title="Riwayat"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span class="nav-label">Riwayat</span></a>
+            <a href="status.html" title="Status Sistem"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><span class="nav-label">Status Sistem</span></a>
+            <a href="camera.html" title="Tentang SkySense"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span class="nav-label">Tentang SkySense</span></a>
         </nav>
-
     </aside>
-
-
-    <!-- MAIN LAYOUT -->
-
     <div class="layout">
-
-
-        <!-- TOPBAR -->
-
         <header class="topbar">
-
             <div class="header-left">
-
-                <label
-                    for="drawerToggle"
-                    class="menu-btn"
-                >
-
-                    <i class="fa-solid fa-bars"></i>
-
-                </label>
-
-
-                <div class="top-title">
-
-                    <h1>
-                        Prediksi Cuaca
-                    </h1>
-
-                </div>
-
+                <button class="icon-button nav-toggle" id="navToggle" type="button" aria-label="Buka menu navigasi" aria-controls="appSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="nav-toggle-label">Menu</span></button>
+                <div class="top-title"><p class="topbar-label">Prediksi legacy</p></div>
             </div>
-
         </header>
-
-
-        <!-- CONTENT -->
-
-        <main class="content">
-
-
-            <!-- PREDICTION CARD -->
-
-            <div class="chart-card">
-
-
-                <div class="card-header">
-
-                    <h2>
-
-                        <i class="fa-solid fa-chart-area"></i>
-
-                        Prediksi Cuaca
-
-                    </h2>
-
-                </div>
-
-
-                <!-- CONTROL -->
-
-                <div
-                    style="
-                        display:flex;
-                        align-items:center;
-                        gap:12px;
-                        margin-bottom:20px;
-                        flex-wrap:wrap;
-                    "
-                >
-
-                    <label
-                        for="periode"
-                        style="
-                            font-size:14px;
-                            font-weight:500;
-                        "
-                    >
-                        Periode Prediksi
-                    </label>
-
-
-                    <select
-                        id="periode"
-                        style="
-                            padding:9px 14px;
-                            border-radius:8px;
-                            border:1px solid #e2e8f0;
-                            background:#ffffff;
-                            color:#1e293b;
-                            font-family:Poppins,sans-serif;
-                            cursor:pointer;
-                            outline:none;
-                        "
-                    >
-
-                        <option value="7">
-                            1 Minggu
-                        </option>
-
-                        <option value="30">
-                            1 Bulan
-                        </option>
-
-                        <option value="365">
-                            1 Tahun
-                        </option>
-
-                    </select>
-
-
-                    <label
-                        for="parameter"
-                        style="
-                            font-size:14px;
-                            font-weight:500;
-                            margin-left:10px;
-                        "
-                    >
-                        Parameter Grafik
-                    </label>
-
-
-                    <select
-                        id="parameter"
-                        style="
-                            padding:9px 14px;
-                            border-radius:8px;
-                            border:1px solid #e2e8f0;
-                            background:#ffffff;
-                            color:#1e293b;
-                            font-family:Poppins,sans-serif;
-                            cursor:pointer;
-                            outline:none;
-                        "
-                    >
-
-                        <option value="temperature">
-                            Suhu
-                        </option>
-
-                        <option value="humidity">
-                            Kelembapan
-                        </option>
-
-                        <option value="rain">
-                            Curah Hujan
-                        </option>
-
-                        <option value="sunshine">
-                            Penyinaran Matahari
-                        </option>
-
-                        <option value="wind">
-                            Kecepatan Angin
-                        </option>
-
-                    </select>
-
-                </div>
-
-
-                <!-- STATUS -->
-
-                <div
-                    id="statusPrediksi"
-                    style="
-                        margin-bottom:15px;
-                        padding:12px 15px;
-                        border-radius:10px;
-                        background:#eff6ff;
-                        color:#2563eb;
-                        font-size:13px;
-                        line-height:1.8;
-                    "
-                >
-                    Memuat data prediksi...
-                </div>
-
-
-                <!-- CHART -->
-
-                <div
-                    class="chart-box"
-                    style="
-                        position:relative;
-                        height:450px;
-                        min-height:450px;
-                    "
-                >
-
-                    <canvas id="chartPrediksi"></canvas>
-
-                </div>
-
-            </div>
-
-
-            <!-- TABLE -->
-
-            <div
-                class="chart-card"
-                style="margin-top:25px;"
-            >
-
-                <div class="card-header">
-
-                    <h2>
-
-                        <i class="fa-solid fa-table"></i>
-
-                        Detail Prediksi
-
-                    </h2>
-
-                </div>
-
-
-                <div class="table-responsive">
-
-                    <table>
-
-                        <thead>
-
-                            <tr>
-
-                                <th>Tanggal</th>
-
-                                <th>TN (°C)</th>
-
-                                <th>TX (°C)</th>
-
-                                <th>TAVG (°C)</th>
-
-                                <th>RH (%)</th>
-
-                                <th>RR (mm)</th>
-
-                                <th>SS (jam)</th>
-
-                                <th>FF_X</th>
-
-                                <th>FF_AVG</th>
-
-                            </tr>
-
-                        </thead>
-
-
-                        <tbody id="predictionTable">
-
-                            <tr>
-
-                                <td
-                                    colspan="9"
-                                    style="
-                                        text-align:center;
-                                        padding:20px;
-                                    "
-                                >
-                                    Memuat data...
-                                </td>
-
-                            </tr>
-
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-            </div>
-
-
+        <main class="content" id="mainContent">
+            <section class="page-intro"><div><h1>Prediksi belum tersedia</h1><p>Lab IWILL tidak menjalankan AI atau ML pada scope SkySense saat ini.</p></div></section>
+            <section class="empty-panel">
+                <i class="fa-solid fa-chart-area" aria-hidden="true"></i>
+                <h2>Layanan prediksi legacy dinonaktifkan</h2>
+                <p>Halaman ini dipertahankan agar tautan lama tetap berfungsi. SkySense tidak memuat, menghasilkan, atau menampilkan data prediksi pada halaman ini.</p>
+                <p>Gunakan Grafik Sensor untuk meninjau observasi aktual dari Ecowitt Cloud.</p>
+                <p><a class="button" href="grafik.html"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Buka Grafik Sensor</a></p>
+            </section>
         </main>
-
     </div>
-
-
+    <script src="js/common.js"></script>
+    <script src="js/shell.js"></script>
     <script src="js/prediksi.js"></script>
-
 </body>
-
 </html>

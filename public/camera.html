@@ -1,252 +1,61 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tentang Project - SkySense</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Informasi proyek SkySense Lab IWILL.">
+    <title>Tentang SkySense | SkySense</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a1929'/%3E%3Cpath d='M9 21h14a4 4 0 0 0 .6-7.95A6 6 0 0 0 12.2 10.7 4.5 4.5 0 0 0 9 21z' fill='%2367d4f2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{if(localStorage.getItem("skysense.sidebarCollapsed")==="true"){document.documentElement.classList.add("sidebar-collapsed","sidebar-preload");}}catch(e){}</script>
     <link rel="stylesheet" href="css/style.css">
-
-    <style>
-        /* --- CONTAINER UTAMA --- */
-        .profile-container {
-            display: flex;
-            flex-direction: column;
-            gap: 35px;
-            max-width: 1400px;
-            margin: 0 auto;
-        }
-
-        /* 1. BAGIAN ATAS: DESKRIPSI (Hero) */
-        .hero-banner {
-            background: linear-gradient(135deg, #3b82f6, #1d4ed8);
-            color: white;
-            padding: 40px;
-            border-radius: 20px;
-            position: relative;
-            overflow: hidden;
-            box-shadow: 0 10px 25px rgba(37, 99, 235, 0.25);
-            min-height: 200px;
-            display: flex; align-items: center; justify-content: center; text-align: center;
-        }
-        .hero-content { position: relative; z-index: 2; max-width: 800px; }
-        .hero-content h2 { font-size: 32px; font-weight: 700; margin-bottom: 10px; }
-        .hero-content p { opacity: 0.95; line-height: 1.6; font-size: 16px; }
-        .hero-bg-icon {
-            position: absolute; right: 20px; bottom: -30px;
-            font-size: 180px; opacity: 0.1; transform: rotate(-15deg);
-        }
-
-        /* LABEL SECTION */
-        .section-title {
-            font-size: 18px; font-weight: 600; color: #1e293b;
-            margin-bottom: 15px; display: flex; align-items: center; gap: 8px;
-        }
-
-        /* 2. BAGIAN TENGAH: GRID FITUR (4 Kolom Sejajar) */
-        .features-grid-row {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
-        }
-
-        .feature-card {
-            background: white; border: 1px solid #e2e8f0; border-radius: 16px;
-            padding: 25px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.02); transition: all 0.3s ease; height: 100%;
-        }
-        .feature-card:hover { transform: translateY(-5px); border-color: #3b82f6; box-shadow: 0 10px 15px rgba(59, 130, 246, 0.1); }
-        
-        .icon-circle {
-            width: 50px; height: 50px; background: #eff6ff; color: #3b82f6;
-            border-radius: 50%; display: flex; align-items: center; justify-content: center;
-            font-size: 22px; margin-bottom: 15px;
-        }
-        .feature-card h4 { font-size: 16px; font-weight: 600; color: #1e293b; margin-bottom: 5px; }
-        .feature-card p { font-size: 13px; color: #64748b; line-height: 1.5; margin: 0; }
-
-        /* --- 3. BAGIAN BAWAH: TIM PENGEMBANG --- */
-        .team-section-wide {
-            background: white;
-            border: 1px solid #e2e8f0;
-            border-radius: 16px;
-            padding: 40px;
-            box-shadow: 0 4px 6px rgba(0,0,0,0.02);
-        }
-
-        .team-grid-custom {
-            display: grid;
-            grid-template-columns: repeat(3, 1fr); /* 3 Kolom Sejajar */
-            gap: 25px;
-        }
-
-        .team-card-simple {
-            background: #F9FAFB;
-            border: 1px solid #F3F4F6;
-            border-radius: 12px;
-            padding: 20px 25px;
-            width: 100%;
-            display: flex;
-            align-items: center;
-            gap: 15px;
-            transition: 0.2s;
-        }
-        
-        .team-card-simple:hover {
-            background: white;
-            border-color: #e2e8f0;
-            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
-            transform: translateY(-2px);
-        }
-
-        /* STYLE BARU UNTUK FOTO PROFIL */
-        .profile-img {
-            width: 55px;
-            height: 55px;
-            border-radius: 50%; /* Membuat gambar jadi bulat */
-            object-fit: cover; /* Agar gambar tidak gepeng */
-            border: 2px solid #e2e8f0;
-        }
-
-        .member-info h5 {
-            font-size: 15px;
-            font-weight: 700;
-            color: #1e293b;
-            margin-bottom: 3px;
-            line-height: 1.3;
-        }
-
-        .member-info span {
-            font-size: 13px;
-            color: #64748b;
-            display: block;
-        }
-
-        /* RESPONSIVE */
-        @media (max-width: 1024px) {
-            .features-grid-row { grid-template-columns: repeat(2, 1fr); }
-            .team-grid-custom { grid-template-columns: repeat(2, 1fr); }
-        }
-        @media (max-width: 600px) {
-            .features-grid-row { grid-template-columns: 1fr; }
-            .team-grid-custom { grid-template-columns: 1fr; }
-            .hero-bg-icon { display: none; }
-        }
-    </style>
 </head>
-
 <body>
-
-<input type="checkbox" id="drawerToggle" class="drawer-checkbox">
-<label for="drawerToggle" class="drawer-overlay"></label>
-
-<aside class="drawer-sidebar">
-    <div class="sidebar-header">
-        <div class="logo-box">
-            <i class="fa-solid fa-cloud-bolt"></i>
-            <h2 class="logo">SkySense</h2>
+    <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+    <button class="drawer-overlay" id="navOverlay" type="button" aria-label="Tutup menu navigasi"></button>
+    <aside class="drawer-sidebar" id="appSidebar" aria-label="Navigasi utama">
+        <div class="sidebar-header">
+            <a class="logo-box" href="index.html" aria-label="Beranda SkySense">
+                <span class="logo-mark" aria-hidden="true"><i class="fa-solid fa-cloud-bolt"></i></span>
+                <span class="logo-text"><span class="logo">SkySense</span></span>
+            </a>
+            <button class="icon-button sidebar-collapse" id="sidebarCollapse" type="button" aria-label="Ciutkan sidebar navigasi" aria-expanded="true" title="Ciutkan sidebar"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
+            <button class="icon-button sidebar-close" id="navClose" type="button" aria-label="Tutup menu navigasi"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
-        <label for="drawerToggle" class="close-btn"><i class="fa-solid fa-xmark"></i></label>
+        <nav aria-label="Menu halaman">
+            <a href="index.html" title="Dashboard"><i class="fa-solid fa-table-columns" aria-hidden="true"></i><span class="nav-label">Dashboard</span></a>
+            <a href="grafik.html" title="Grafik Sensor"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span class="nav-label">Grafik Sensor</span></a>
+            <a href="riwayat.html" title="Riwayat"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span class="nav-label">Riwayat</span></a>
+            <a href="status.html" title="Status Sistem"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><span class="nav-label">Status Sistem</span></a>
+            <a class="active" href="camera.html" aria-current="page" title="Tentang SkySense"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span class="nav-label">Tentang SkySense</span></a>
+        </nav>
+    </aside>
+    <div class="layout">
+        <header class="topbar">
+            <div class="header-left">
+                <button class="icon-button nav-toggle" id="navToggle" type="button" aria-label="Buka menu navigasi" aria-controls="appSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="nav-toggle-label">Menu</span></button>
+                <div class="top-title"><p class="topbar-label">Tentang SkySense</p></div>
+            </div>
+        </header>
+        <main class="content" id="mainContent">
+            <section class="page-intro"><div><h1>Tentang SkySense</h1></div></section>
+            <section class="about-panel">
+                <h2>Pemantauan cuaca Lab IWILL</h2>
+                <ul class="scope-list">
+                    <li><i class="fa-solid fa-cloud" aria-hidden="true"></i><span>Dashboard menyajikan pembacaan cuaca terbaru dan grafik 24 jam.</span></li>
+                    <li><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span>Grafik Sensor dan Riwayat memakai observasi aktual yang tersimpan.</span></li>
+                    <li><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><span>Status Sistem memantau koneksi perangkat dan sinkronisasi data.</span></li>
+                    <li><i class="fa-solid fa-database" aria-hidden="true"></i><span>Ekspor riwayat mendukung pengunduhan data ke format CSV dan XLSX.</span></li>
+                </ul>
+            </section>
+            <section class="about-panel" aria-labelledby="teamTitle"><h2 id="teamTitle">Tim proyek</h2><div class="team-grid"><article class="team-card"><div class="team-initial" aria-hidden="true">RR</div><h3>152023176 Rida Rahmaniah E.S</h3><p>Hardware</p></article><article class="team-card"><div class="team-initial" aria-hidden="true">SA</div><h3>152023170 Shafira Aprillia</h3><p>Website Monitoring</p></article><article class="team-card"><div class="team-initial" aria-hidden="true">AG</div><h3>152023077 Angelina Geronsiana Y</h3><p>Aplikasi Mobile</p></article></div></section>
+            <footer class="site-footer">Institut Teknologi Nasional Bandung © 2025</footer>
+        </main>
     </div>
-    <nav>
-        <a href="index.html" class="active"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
-        <a href="grafik.html"><i class="fa-solid fa-chart-line"></i> Grafik Sensor</a>
-        <a href="prediksi.html" class="active"><i class="fa-solid fa-chart-area"></i> Prediksi Suhu</a>
-        <a href="riwayat.html"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat</a>
-        <a href="camera.html"><i class="fa-solid fa-video"></i> Profile</a>
-    </nav>
-</aside>
-
-<div class="layout">
-
-    <header class="topbar">
-        <div class="header-left">
-            <label for="drawerToggle" class="menu-btn"><i class="fa-solid fa-bars"></i></label>
-            <div class="top-title"><h1>Tentang Project</h1></div>
-        </div>
-    </header>
-
-    <main class="content">
-        <div class="profile-container">
-
-            <section class="hero-banner">
-                <div class="hero-content">
-                    <h2>Deskripsi Produk</h2>
-                    <p>
-                        <strong>SkySense Weather Station</strong> adalah sistem pemantauan lingkungan berbasis IoT yang cerdas. 
-                        Alat ini mengintegrasikan sensor presisi tinggi untuk memberikan data cuaca real-time, analisis tren, 
-                        serta sistem peringatan dini yang dapat diakses dari mana saja.
-                    </p>
-                </div>
-                <i class="fa-solid fa-microchip hero-bg-icon"></i>
-            </section>
-
-            <section>
-                <div class="section-title">Fitur Unggulan</div>
-                <div class="features-grid-row">
-                    <div class="feature-card">
-                        <div class="icon-circle"><i class="fa-solid fa-wifi"></i></div>
-                        <h4>Monitoring Cuaca</h4>
-                        <p>Menampilkan data suhu, kelembaban, tekanan udara, dan curah hujan secara langsung.</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="icon-circle"><i class="fa-solid fa-chart-line"></i></div>
-                        <h4>Prediksi Cuaca</h4>
-                        <p>Melakukan estimasi kondisi cuaca beberapa jam / hari ke depan berdasarkan data historis.</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="icon-circle"><i class="fa-solid fa-bell"></i></div>
-                        <h4>Dashboard Web Interaktif</h4>
-                        <p>Data ditampilkan dalam bentuk grafik dan indikator yang mudah dipahami.</p>
-                    </div>
-                    <div class="feature-card">
-                        <div class="icon-circle"><i class="fa-solid fa-file-export"></i></div>
-                        <h4>Penyimpanan Data Historis</h4>
-                        <p>Data cuaca disimpan pada database untuk analisis jangka panjang.</p>
-                    </div>
-                </div>
-            </section>
-
-            <section class="team-section-wide">
-                <div class="section-title" style="justify-content: center; margin-bottom: 30px;">
-                    Tim Pengembang
-                </div>
-                
-                <div class="team-grid-custom">
-                    <div class="team-card-simple">
-                        <img src="https://ui-avatars.com/api/?name=Rida+Rahmaniah&background=random" alt="Foto Profil" class="profile-img">
-                        <div class="member-info">
-                            <h5>152023176 Rida Rahmaniah E.S</h5>
-                            <span>Hardware</span>
-                        </div>
-                    </div>
-
-                    <div class="team-card-simple">
-                        <img src="https://ui-avatars.com/api/?name=Shafira+Aprillia&background=random" alt="Foto Profil" class="profile-img">
-                        <div class="member-info">
-                            <h5>152023170 Shafira Aprillia</h5>
-                            <span>Website Monitoring</span>
-                        </div>
-                    </div>
-
-                    <div class="team-card-simple">
-                        <img src="https://ui-avatars.com/api/?name=Angelina+Geronsiana&background=random" alt="Foto Profil" class="profile-img">
-                        <div class="member-info">
-                            <h5>152023077 Angelina Geronsiana Y</h5>
-                            <span>Aplikasi Mobile</span>
-                        </div>
-                    </div>
-                </div>
-
-                <div style="text-align: center; margin-top: 40px; padding-top: 20px; border-top: 1px solid #f1f5f9; font-size: 13px; color: #94a3b8;">
-                    Institut Teknologi Nasional Bandung &copy; 2025
-                </div>
-            </section>
-
-        </div>
-    </main>
-</div>
-
+    <script src="js/common.js"></script>
+    <script src="js/shell.js"></script>
 </body>
 </html>

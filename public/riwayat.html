@@ -1,350 +1,90 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Riwayat Cuaca - SkySense</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Riwayat pembacaan aktual Ecowitt SkySense.">
+    <title>Riwayat | SkySense</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a1929'/%3E%3Cpath d='M9 21h14a4 4 0 0 0 .6-7.95A6 6 0 0 0 12.2 10.7 4.5 4.5 0 0 0 9 21z' fill='%2367d4f2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{if(localStorage.getItem("skysense.sidebarCollapsed")==="true"){document.documentElement.classList.add("sidebar-collapsed","sidebar-preload");}}catch(e){}</script>
     <link rel="stylesheet" href="css/style.css">
-
-    <style>
-        /* STYLE KHUSUS HALAMAN RIWAYAT */
-        
-        /* Container Kartu Putih */
-        .history-container {
-            background: #ffffff;
-            border-radius: 16px;
-            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-            border: 1px solid #e2e8f0;
-            padding: 25px;
-            min-height: 80vh; /* Agar terlihat penuh */
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* Header Judul & Tombol */
-        .page-header-flex {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            flex-wrap: wrap;
-            gap: 15px;
-            margin-bottom: 25px;
-            padding-bottom: 20px;
-            border-bottom: 1px solid #f1f5f9;
-        }
-
-        .page-header-flex h2 {
-            font-size: 20px;
-            color: #1e293b;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            gap: 10px;
-        }
-
-        /* Group Tombol Export */
-        .action-group {
-            display: flex;
-            gap: 10px;
-        }
-
-        .btn-export {
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            padding: 10px 20px;
-            border: none;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 500;
-            cursor: pointer;
-            transition: 0.2s;
-            color: white;
-            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
-        }
-
-        .btn-export:hover { transform: translateY(-2px); opacity: 0.9; }
-        .btn-csv { background: #3b82f6; }
-        .btn-excel { background: #10b981; }
-
-        /* Tabel Styling (Override style.css untuk tabel kompleks) */
-        .table-full-wrapper {
-            overflow-x: auto;
-            border-radius: 10px;
-            border: 1px solid #e2e8f0;
-        }
-
-        table { width: 100%; border-collapse: collapse; white-space: nowrap; }
-        
-        thead th {
-            background: #f8fafc;
-            color: #64748b;
-            font-size: 13px;
-            font-weight: 600;
-            padding: 15px;
-            text-align: left;
-            border-bottom: 2px solid #e2e8f0;
-            position: sticky;
-            top: 0;
-            z-index: 10;
-        }
-
-        tbody td {
-            padding: 12px 15px;
-            border-bottom: 1px solid #f1f5f9;
-            font-size: 13px;
-            color: #334155;
-        }
-
-        tbody tr:hover { background-color: #f8fafc; }
-
-        /* Responsive Mobile */
-        @media (max-width: 768px) {
-            .page-header-flex { flex-direction: column; align-items: flex-start; }
-            .action-group { width: 100%; }
-            .btn-export { flex: 1; justify-content: center; }
-        }
-    </style>
 </head>
-
 <body>
-
-<input type="checkbox" id="drawerToggle" class="drawer-checkbox">
-<label for="drawerToggle" class="drawer-overlay"></label>
-
-<aside class="drawer-sidebar">
-    <div class="sidebar-header">
-        <div class="logo-box">
-            <i class="fa-solid fa-cloud-bolt"></i>
-            <h2 class="logo">SkySense</h2>
+    <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+    <button class="drawer-overlay" id="navOverlay" type="button" aria-label="Tutup menu navigasi"></button>
+    <aside class="drawer-sidebar" id="appSidebar" aria-label="Navigasi utama">
+        <div class="sidebar-header">
+            <a class="logo-box" href="index.html" aria-label="Beranda SkySense">
+                <span class="logo-mark" aria-hidden="true"><i class="fa-solid fa-cloud-bolt"></i></span>
+                <span class="logo-text"><span class="logo">SkySense</span></span>
+            </a>
+            <button class="icon-button sidebar-collapse" id="sidebarCollapse" type="button" aria-label="Ciutkan sidebar navigasi" aria-expanded="true" title="Ciutkan sidebar"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
+            <button class="icon-button sidebar-close" id="navClose" type="button" aria-label="Tutup menu navigasi"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
-        <label for="drawerToggle" class="close-btn"><i class="fa-solid fa-xmark"></i></label>
-    </div>
-
-    <nav>
-        <a href="index.html" class="active"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
-        <a href="grafik.html"><i class="fa-solid fa-chart-line"></i> Grafik Sensor</a>
-        <a href="prediksi.html" class="active"><i class="fa-solid fa-chart-area"></i> Prediksi Suhu</a>
-        <a href="riwayat.html"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat</a>
-        <a href="camera.html"><i class="fa-solid fa-video"></i> Profile</a>
-    </nav>
-</aside>
-
-<div class="layout">
-
-    <header class="topbar">
-        <div class="header-left">
-            <label for="drawerToggle" class="menu-btn"><i class="fa-solid fa-bars"></i></label>
-            <div class="top-title">
-                <h1>Data History</h1>
+        <nav aria-label="Menu halaman">
+            <a href="index.html" title="Dashboard"><i class="fa-solid fa-table-columns" aria-hidden="true"></i><span class="nav-label">Dashboard</span></a>
+            <a href="grafik.html" title="Grafik Sensor"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span class="nav-label">Grafik Sensor</span></a>
+            <a class="active" href="riwayat.html" aria-current="page" title="Riwayat"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span class="nav-label">Riwayat</span></a>
+            <a href="status.html" title="Status Sistem"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><span class="nav-label">Status Sistem</span></a>
+            <a href="camera.html" title="Tentang SkySense"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span class="nav-label">Tentang SkySense</span></a>
+        </nav>
+    </aside>
+    <div class="layout">
+        <header class="topbar">
+            <div class="header-left">
+                <button class="icon-button nav-toggle" id="navToggle" type="button" aria-label="Buka menu navigasi" aria-controls="appSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="nav-toggle-label">Menu</span></button>
+                <div class="top-title"><p class="topbar-label">Riwayat</p></div>
             </div>
-        </div>
-
-        <div class="top-actions">
-            <div class="search-box">
-                <i class="fa-solid fa-magnifying-glass"></i>
-                <input class="search-input" id="tableSearch" placeholder="Cari data tanggal..."/>
-            </div>
-            <button class="toggle-theme"><i class="fa-solid fa-sun"></i></button>
-        </div>
-    </header>
-
-    <main class="content">
-
-        <section class="history-container">
-            
-            <div class="page-header-flex">
-                <h2><i class="fa-solid fa-database"></i> Laporan Rata-rata Harian</h2>
-                
-                <div class="action-group">
-                    <button class="btn-export btn-csv" onclick="exportCSV()">
-                        <i class="fa-solid fa-file-csv"></i> Download CSV
-                    </button>
-                    <button class="btn-export btn-excel" onclick="exportExcel()">
-                        <i class="fa-solid fa-file-excel"></i> Download Excel
-                    </button>
+        </header>
+        <main class="content" id="mainContent">
+            <section class="page-intro"><div><h1>Riwayat observasi Ecowitt</h1></div></section>
+            <section class="controls-panel" aria-label="Filter riwayat">
+                <div class="control-group">
+                    <div class="field"><label for="tableSearch">Cari nilai atau waktu</label><input id="tableSearch" type="search" placeholder="Contoh: 27 atau 08 Des"></div>
+                    <div class="field"><label for="startDate">Mulai tanggal</label><input id="startDate" type="date"></div>
+                    <div class="field"><label for="endDate">Sampai tanggal</label><input id="endDate" type="date"></div>
                 </div>
-            </div>
-
-            <div class="table-full-wrapper">
-                <table>
-                    <thead>
-                        <tr>
-                            <th rowspan="2" style="border-right: 1px solid #e2e8f0;">Tanggal</th>
-                            
-                            <th colspan="3" style="text-align:center; border-right: 1px solid #e2e8f0;">Suhu (°C)</th>
-                            <th colspan="3" style="text-align:center; border-right: 1px solid #e2e8f0;">Kelembapan (%)</th>
-                            <th colspan="3" style="text-align:center; border-right: 1px solid #e2e8f0;">Angin (m/s)</th>
-                            <th colspan="3" style="text-align:center;">Cahaya (Lux)</th>
-                        </tr>
-                        <tr>
-                            <th>Avg</th><th>Max</th><th style="border-right: 1px solid #e2e8f0;">Min</th>
-                            <th>Avg</th><th>Max</th><th style="border-right: 1px solid #e2e8f0;">Min</th>
-                            <th>Avg</th><th>Max</th><th style="border-right: 1px solid #e2e8f0;">Min</th>
-                            <th>Avg</th><th>Max</th><th>Min</th>
-                        </tr>
-                    </thead>
-                    <tbody id="historyFullTable">
-                        <tr><td colspan="13" style="text-align:center;">Memuat data...</td></tr>
-                    </tbody>
-                </table>
-            </div>
-
-        </section>
-
-    </main>
-
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-
-<script>
-    /* ======================================
-       GLOBAL DATA
-    ====================================== */
-    let fullHistoryData = [];
-
-    /* ======================================
-       LOAD DATA (AVG DATA)
-    ====================================== */
-    async function loadFullHistory() {
-        try {
-            // URL API Anda
-            const res = await fetch("/avgdata");
-            const data = await res.json();
-
-            fullHistoryData = data;
-            renderTable(fullHistoryData);
-
-        } catch (e) {
-            console.error("Gagal memuat riwayat:", e);
-            document.getElementById("historyFullTable").innerHTML = 
-                `<tr><td colspan="13" style="text-align:center; color:red;">Gagal mengambil data server.</td></tr>`;
-        }
-    }
-
-    /* ======================================
-       RENDER TABLE
-    ====================================== */
-    function renderTable(list) {
-        const table = document.getElementById("historyFullTable");
-        table.innerHTML = "";
-
-        if(list.length === 0) {
-            table.innerHTML = `<tr><td colspan="13" style="text-align:center;">Data tidak ditemukan.</td></tr>`;
-            return;
-        }
-
-        list.forEach(row => {
-            table.innerHTML += `
-                <tr>
-                    <td style="font-weight:600; border-right: 1px solid #f1f5f9;">${formatTanggal(row.tanggal)}</td>
-
-                    <td>${formatNum(row.avg_temperature)}</td>
-                    <td style="color:#ef4444;">${formatNum(row.max_temperature)}</td>
-                    <td style="color:#3b82f6; border-right: 1px solid #f1f5f9;">${formatNum(row.min_temperature)}</td>
-
-                    <td>${formatNum(row.avg_humidity)}</td>
-                    <td>${formatNum(row.max_humidity)}</td>
-                    <td style="border-right: 1px solid #f1f5f9;">${formatNum(row.min_humidity)}</td>
-
-                    <td>${formatNum(row.avg_wind_speed)}</td>
-                    <td>${formatNum(row.max_wind_speed)}</td>
-                    <td style="border-right: 1px solid #f1f5f9;">${formatNum(row.min_wind_speed)}</td>
-
-                    <td>${formatNum(row.avg_ldr)}</td>
-                    <td>${formatNum(row.max_ldr)}</td>
-                    <td>${formatNum(row.min_ldr)}</td>
-                </tr>
-            `;
-        });
-    }
-
-    /* Helper: Format Tanggal Indonesia */
-    function formatTanggal(dateString) {
-        const d = new Date(dateString);
-        return d.toLocaleDateString("id-ID", { 
-            weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' 
-        });
-    }
-
-    /* Helper: Format Angka (2 desimal) */
-    function formatNum(num) {
-        return num ? Number(num).toFixed(1) : '-';
-    }
-
-    /* ======================================
-       SEARCH FUNCTION
-    ====================================== */
-    document.getElementById("tableSearch").addEventListener("input", function () {
-        const keyword = this.value.toLowerCase();
-
-        const filtered = fullHistoryData.filter(row => {
-            // Gabungkan semua nilai baris jadi satu string untuk dicari
-            const allValues = Object.values(row).join(" ").toLowerCase();
-            // Cari kecocokan tanggal atau angka
-            return allValues.includes(keyword) || formatTanggal(row.tanggal).toLowerCase().includes(keyword);
-        });
-
-        renderTable(filtered);
-    });
-
-    /* ======================================
-       EXPORT CSV
-    ====================================== */
-    function exportCSV() {
-        if (fullHistoryData.length === 0) {
-            alert("Tidak ada data untuk diexport!");
-            return;
-        }
-
-        const header = Object.keys(fullHistoryData[0]).join(",");
-        const rows = fullHistoryData
-            .map(row => Object.values(row).join(","))
-            .join("\n");
-
-        const csvContent = header + "\n" + rows;
-        const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = `Laporan_Cuaca_${new Date().toISOString().slice(0,10)}.csv`;
-        a.click();
-        URL.revokeObjectURL(url);
-    }
-
-    /* ======================================
-       EXPORT EXCEL
-    ====================================== */
-    function exportExcel() {
-        if (fullHistoryData.length === 0) {
-            alert("Tidak ada data untuk diexport!");
-            return;
-        }
-
-        // Mapping agar header Excel rapi
-        const sheetData = fullHistoryData.map(row => ({
-            "Tanggal": formatTanggal(row.tanggal),
-            "Suhu Rata-rata": row.avg_temperature,
-            "Suhu Max": row.max_temperature,
-            "Suhu Min": row.min_temperature,
-            "Kelembapan Rata-rata": row.avg_humidity,
-            "Angin Rata-rata": row.avg_wind_speed,
-            "Cahaya Rata-rata": row.avg_ldr
-        }));
-
-        const worksheet = XLSX.utils.json_to_sheet(sheetData);
-        const workbook = XLSX.utils.book_new();
-        XLSX.utils.book_append_sheet(workbook, worksheet, "Data Cuaca");
-
-        XLSX.writeFile(workbook, `Laporan_Cuaca_${new Date().toISOString().slice(0,10)}.xlsx`);
-    }
-
-    // Jalankan saat halaman siap
-    loadFullHistory();
-</script>
-
+                <div class="control-group">
+                    <button class="button secondary" id="resetFilters" type="button">Reset filter</button>
+                    <button class="button secondary" id="exportCsv" type="button"><i class="fa-solid fa-file-csv" aria-hidden="true"></i>Ekspor CSV</button>
+                    <button class="button success" id="exportXlsx" type="button"><i class="fa-solid fa-file-excel" aria-hidden="true"></i>Ekspor XLSX</button>
+                </div>
+            </section>
+            <section class="notice" id="historyStatus" role="status" aria-live="polite" hidden><i class="fa-solid fa-database" aria-hidden="true"></i><div><h2>Memuat riwayat Ecowitt</h2><p>Mengambil observasi aktual dari server.</p></div></section>
+            <section class="history-container" aria-labelledby="historyTableTitle">
+                <div class="card-header"><div><h2 id="historyTableTitle"><i class="fa-solid fa-table-list" aria-hidden="true"></i>Observasi tersimpan</h2></div></div>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th scope="col">Waktu pengamatan (WIB)</th><th scope="col">Suhu (°C)</th><th scope="col">Kelembapan (%)</th><th scope="col">Angin (m/s)</th><th scope="col">Arah angin</th><th scope="col">Hujan harian (mm)</th><th scope="col">Intensitas hujan (mm/jam)</th><th scope="col">Radiasi (W/m²)</th></tr></thead>
+                        <tbody id="historyFullTable"><tr><td class="table-state" colspan="8">Memuat riwayat observasi.</td></tr></tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <div class="pagination-meta">
+                        <p id="paginationInfo">Menunggu data.</p>
+                        <label class="page-size-control" for="pageSizeSelect">
+                            <span>Tampilkan</span>
+                            <select id="pageSizeSelect">
+                                <option value="10">10 baris</option>
+                                <option value="25" selected>25 baris</option>
+                                <option value="50">50 baris</option>
+                                <option value="100">100 baris</option>
+                            </select>
+                        </label>
+                    </div>
+                    <div class="pagination-actions"><button class="button secondary" id="previousPage" type="button" aria-label="Halaman sebelumnya">Sebelumnya</button><button class="button secondary" id="nextPage" type="button" aria-label="Halaman berikutnya">Berikutnya</button></div>
+                </div>
+            </section>
+            <p class="data-source-note">Endpoint legacy /avgdata tetap ada untuk kompatibilitas sistem lama, tetapi tidak digunakan pada halaman ini karena berasal dari sensor_data.</p>
+        </main>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/history.js"></script>
 </body>
 </html>

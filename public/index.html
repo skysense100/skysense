@@ -1,136 +1,153 @@
-<!DOCTYPE html>
-<html lang="en">
+<!doctype html>
+<html lang="id">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SkySense Dashboard</title>
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Dashboard pemantauan cuaca SkySense untuk Lab IWILL.">
+    <title>Dashboard | SkySense</title>
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a1929'/%3E%3Cpath d='M9 21h14a4 4 0 0 0 .6-7.95A6 6 0 0 0 12.2 10.7 4.5 4.5 0 0 0 9 21z' fill='%2367d4f2'/%3E%3C/svg%3E">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script>try{if(localStorage.getItem("skysense.sidebarCollapsed")==="true"){document.documentElement.classList.add("sidebar-collapsed","sidebar-preload");}if(sessionStorage.getItem("skysense.introSeen")!=="1"&&!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("intro-active");}}catch(e){}</script>
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
-
-<input type="checkbox" id="drawerToggle" class="drawer-checkbox">
-<label for="drawerToggle" class="drawer-overlay"></label>
-
-<aside class="drawer-sidebar">
-    <div class="sidebar-header">
-        <div class="logo-box">
-            <i class="fa-solid fa-cloud-bolt"></i>
-            <h2 class="logo">SkySense</h2>
+    <div class="intro-overlay" id="introOverlay" role="dialog" aria-modal="true" aria-labelledby="introTitle" aria-describedby="introTagline">
+        <div class="intro-backdrop" aria-hidden="true">
+            <div class="intro-radar">
+                <span class="intro-radar-ring ring-1"></span>
+                <span class="intro-radar-ring ring-2"></span>
+                <span class="intro-radar-ring ring-3"></span>
+                <span class="intro-radar-sweep"></span>
+            </div>
+            <svg class="intro-contours" viewBox="0 0 1200 700" preserveAspectRatio="xMidYMid slice">
+                <path class="intro-contour-path" d="M-40 520 C 240 430, 480 580, 780 450 S 1080 390, 1260 470"></path>
+                <path class="intro-contour-path" d="M-40 240 C 220 310, 520 150, 820 260 S 1060 320, 1260 210"></path>
+                <path class="intro-contour-path" d="M-40 380 C 290 340, 560 420, 860 350 S 1100 280, 1260 340"></path>
+            </svg>
+            <div class="intro-particles">
+                <span class="intro-particle p1"></span>
+                <span class="intro-particle p2"></span>
+                <span class="intro-particle p3"></span>
+                <span class="intro-particle p4"></span>
+                <span class="intro-particle p5"></span>
+                <span class="intro-particle p6"></span>
+            </div>
         </div>
-        <label for="drawerToggle" class="close-btn"><i class="fa-solid fa-xmark"></i></label>
+        <div class="intro-stage">
+            <span class="intro-emblem" aria-hidden="true"><i class="fa-solid fa-cloud-bolt"></i></span>
+            <h2 class="intro-wordmark" id="introTitle">SKYSENSE</h2>
+            <p class="intro-tagline" id="introTagline">ENVIRONMENTAL MONITORING SYSTEM</p>
+            <p class="intro-lab">Lab IWILL</p>
+        </div>
     </div>
-
-    <nav>
-        <a href="index.html" class="active"><i class="fa-solid fa-table-columns"></i> Dashboard</a>
-        <a href="grafik.html"><i class="fa-solid fa-chart-line"></i> Grafik Sensor</a>
-        <a href="prediksi.html" class="active"><i class="fa-solid fa-chart-area"></i> Prediksi Suhu</a>
-        <a href="riwayat.html"><i class="fa-solid fa-clock-rotate-left"></i> Riwayat</a>
-        <a href="camera.html"><i class="fa-solid fa-video"></i> Profile</a>
-    </nav>
-</aside>
-
-<div class="layout">
-
-    <header class="topbar">
-        <div class="header-left">
-            <label for="drawerToggle" class="menu-btn">
-                <i class="fa-solid fa-bars"></i>
-            </label>
-            <div class="top-title">
-                <h1>Dashboard Monitoring</h1>
-            </div>
+    <a class="skip-link" href="#mainContent">Lewati ke konten utama</a>
+    <button class="drawer-overlay" id="navOverlay" type="button" aria-label="Tutup menu navigasi"></button>
+    <aside class="drawer-sidebar" id="appSidebar" aria-label="Navigasi utama">
+        <div class="sidebar-header">
+            <a class="logo-box" href="index.html" aria-label="Beranda SkySense">
+                <span class="logo-mark" aria-hidden="true"><i class="fa-solid fa-cloud-bolt"></i></span>
+                <span class="logo-text"><span class="logo">SkySense</span></span>
+            </a>
+            <button class="icon-button sidebar-collapse" id="sidebarCollapse" type="button" aria-label="Ciutkan sidebar navigasi" aria-expanded="true" title="Ciutkan sidebar"><i class="fa-solid fa-angles-left" aria-hidden="true"></i></button>
+            <button class="icon-button sidebar-close" id="navClose" type="button" aria-label="Tutup menu navigasi"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
         </div>
-    </header>
+        <nav aria-label="Menu halaman">
+            <a class="active" href="index.html" aria-current="page" title="Dashboard"><i class="fa-solid fa-table-columns" aria-hidden="true"></i><span class="nav-label">Dashboard</span></a>
+            <a href="grafik.html" title="Grafik Sensor"><i class="fa-solid fa-chart-line" aria-hidden="true"></i><span class="nav-label">Grafik Sensor</span></a>
+            <a href="riwayat.html" title="Riwayat"><i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i><span class="nav-label">Riwayat</span></a>
+            <a href="status.html" title="Status Sistem"><i class="fa-solid fa-heart-pulse" aria-hidden="true"></i><span class="nav-label">Status Sistem</span></a>
+            <a href="camera.html" title="Tentang SkySense"><i class="fa-solid fa-circle-info" aria-hidden="true"></i><span class="nav-label">Tentang SkySense</span></a>
+        </nav>
+    </aside>
 
-    <main class="content">
+    <div class="layout">
+        <header class="topbar">
+            <div class="header-left">
+                <button class="icon-button nav-toggle" id="navToggle" type="button" aria-label="Buka menu navigasi" aria-controls="appSidebar" aria-expanded="false"><i class="fa-solid fa-bars" aria-hidden="true"></i><span class="nav-toggle-label">Menu</span></button>
+                <div class="top-title"><p class="topbar-label">Dashboard</p></div>
+            </div>
+            <div class="topbar-status" id="globalStatusChip" data-status="unknown" role="status" aria-live="polite">
+                <span class="status-badge topbar-status-badge status-unknown" id="globalStatusBadge">UNKNOWN</span>
+                <p class="topbar-status-meta" id="globalStatusMeta">Memeriksa perangkat...</p>
+            </div>
+        </header>
 
-        <div class="dashboard-grid">
-            
-            <div class="left-section">
-                <section class="hero-card">
-                    <div class="weather-detail">
-                        <h2 id="currentTime">--:--</h2>
-                        <p id="currentStatus">Memuat Data...</p>
-                    </div>
-                    <div class="temp-display">
-                        <i class="fa-solid fa-cloud-sun icon-large"></i>
-                        <div>
-                            <h1 id="currentTemp">--</h1><span class="unit">°C</span>
+        <main class="content" id="mainContent">
+            <h1 class="sr-only">Dashboard Pemantauan Cuaca SkySense</h1>
+
+            <div class="dashboard-grid">
+                <div class="left-section">
+                    <section class="hero-card" aria-labelledby="currentReadingTitle">
+                        <div class="weather-detail">
+                            <p class="eyebrow">WAKTU TAMPILAN WIB</p>
+                            <h2 id="currentTime">Memuat</h2>
+                            <p id="currentStatus">Memuat status data</p>
                         </div>
-                    </div>
+                        <div class="temp-display">
+                            <i class="fa-solid fa-cloud-sun icon-large" aria-hidden="true"></i>
+                            <div><h2 id="currentTemp">--.-</h2><span class="unit" id="currentReadingTitle">°C</span></div>
+                        </div>
+                    </section>
+
+                    <section class="sensor-grid" aria-label="Ringkasan pembacaan sensor">
+                        <article class="sensor-item"><div class="s-icon red"><i class="fa-solid fa-temperature-half" aria-hidden="true"></i></div><div><h2>Suhu</h2><p id="temperature">--</p></div></article>
+                        <article class="sensor-item"><div class="s-icon blue"><i class="fa-solid fa-droplet" aria-hidden="true"></i></div><div><h2>Kelembapan</h2><p id="humidity">--</p></div></article>
+                        <article class="sensor-item"><div class="s-icon gray"><i class="fa-regular fa-compass" aria-hidden="true"></i></div><div><h2>Arah angin</h2><p id="arahangin">--</p></div></article>
+                        <article class="sensor-item"><div class="s-icon gray"><i class="fa-solid fa-wind" aria-hidden="true"></i></div><div><h2>Kecepatan angin</h2><p id="wind">--</p></div></article>
+                        <article class="sensor-item"><div class="s-icon blue"><i class="fa-solid fa-cloud-rain" aria-hidden="true"></i></div><div><h2>Hujan harian</h2><p id="rainfall">--</p></div></article>
+                        <article class="sensor-item"><div class="s-icon yellow"><i class="fa-regular fa-sun" aria-hidden="true"></i></div><div><h2>Radiasi matahari</h2><p id="light">--</p></div></article>
+                    </section>
+                </div>
+
+                <section class="right-section">
+                    <article class="chart-card dashboard-chart-card" aria-labelledby="summaryChartTitle">
+                        <div class="card-header chart-card-header">
+                            <div>
+                                <h2 id="summaryChartTitle"><i class="fa-solid fa-chart-line" aria-hidden="true"></i>Perubahan pembacaan 24 jam</h2>
+                                <p id="summaryChartSubtitle">Suhu, kelembapan, dan kecepatan angin dari observasi aktual.</p>
+                            </div>
+                            <div class="chart-tabs" id="dashboardChartTabs" role="group" aria-label="Pilih parameter grafik 24 jam">
+                                <button class="chart-tab is-active" type="button" data-chart-mode="all" aria-pressed="true">Semua</button>
+                                <button class="chart-tab" type="button" data-chart-mode="temp" aria-pressed="false">Suhu</button>
+                                <button class="chart-tab" type="button" data-chart-mode="humidity" aria-pressed="false">Kelembapan</button>
+                                <button class="chart-tab" type="button" data-chart-mode="wind" aria-pressed="false">Angin</button>
+                            </div>
+                        </div>
+                        <div class="chart-metrics-strip" id="chartMetricsStrip" aria-label="Ringkasan statistik 24 jam">
+                            <div class="chart-metric-pill"><span>Rentang suhu</span><strong id="chartTempRange">Tidak tersedia</strong></div>
+                            <div class="chart-metric-pill"><span>Kelembapan</span><strong id="chartHumidityRange">Tidak tersedia</strong></div>
+                            <div class="chart-metric-pill"><span>Angin maks</span><strong id="chartWindMax">Tidak tersedia</strong></div>
+                            <div class="chart-metric-pill"><span>Sampel 24 jam</span><strong id="chartSampleCount">0 observasi</strong></div>
+                        </div>
+                        <div class="chart-box dashboard-chart-box">
+                            <canvas id="sensorChart" aria-label="Grafik suhu, kelembapan, dan kecepatan angin selama 24 jam" role="img"></canvas>
+                            <div class="chart-state" id="sensorChartState" hidden>Memuat grafik observasi 24 jam.</div>
+                        </div>
+                        <p class="chart-caption">Waktu pengamatan menggunakan WIB. Garis terputus pada jeda pembacaan yang lebih dari tiga menit tanpa interpolasi.</p>
+                    </article>
                 </section>
-
-                <section class="sensor-grid">
-                    <div class="sensor-item">
-                        <div class="s-icon red"><i class="fa-solid fa-temperature-half"></i></div>
-                        <div><h3>Suhu</h3><p id="temperature">--°C</p></div>
-                    </div>
-                    <div class="sensor-item">
-                        <div class="s-icon blue"><i class="fa-solid fa-droplet"></i></div>
-                        <div><h3>Lembap</h3><p id="humidity">--%</p></div>
-                    </div>
-                    <div class="sensor-item">
-                        <div class="s-icon gray"><i class="fa-regular fa-compass"></i></div>
-                        <div><h3>Arah</h3><p id="arahangin">--</p></div>
-                    </div>
-                    <div class="sensor-item">
-                        <div class="s-icon gray"><i class="fa-solid fa-wind"></i></div>
-                        <div><h3>Speed</h3><p id="wind">--m/s</p></div>
-                    </div>
-                    <div class="sensor-item">
-                        <div class="s-icon blue"><i class="fa-solid fa-cloud-showers-heavy"></i></div>
-                        <div><h3>Hujan</h3><p id="rainfall">--mm</p></div>
-                    </div>
-                    <div class="sensor-item">
-                        <div class="s-icon yellow"><i class="fa-regular fa-sun"></i></div>
-                        <div><h3>Radiasi</h3><p id="light">-- W/m²</p></div>
-                    </div>
-                </section>
             </div>
 
-            <div class="right-section">
-                <section class="chart-card">
-                    <div class="card-header">
-                        <h2><i class="fa-solid fa-chart-line"></i> Grafik Sensor</h2>
-                    </div>
-                    <div class="chart-box">
-                        <canvas id="sensorChart"></canvas>
-                    </div>
-                </section>
-            </div>
-
-        </div>
-
-        <section class="history-card">
-            <div class="card-header">
-                <h2><i class="fa-solid fa-list"></i> Riwayat Data Terkini</h2>
-            </div>
-            <div class="table-responsive">
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Waktu</th>
-                            <th>Suhu</th>
-                            <th>Lembap</th>
-                            <th>Angin</th>
-                            <th>Hujan</th>
-                            <th>Radiasi</th>
-                        </tr>
-                    </thead>
-                    <tbody id="historyTable"></tbody>
-                </table>
-            </div>
-        </section>
-
-    </main>
-
-</div>
-
-<script src="/socket.io/socket.io.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="js/app.js"></script>
-
+            <section class="history-card" aria-labelledby="recentHistoryTitle">
+                <div class="card-header"><div><h2 id="recentHistoryTitle"><i class="fa-solid fa-list" aria-hidden="true"></i>20 pembacaan terbaru</h2></div></div>
+                <p class="history-info" id="historyInfo" aria-live="polite">Memuat riwayat pembacaan.</p>
+                <div class="table-responsive">
+                    <table>
+                        <thead><tr><th scope="col">Waktu pengamatan (WIB)</th><th scope="col">Suhu</th><th scope="col">Kelembapan</th><th scope="col">Angin</th><th scope="col">Hujan harian</th><th scope="col">Radiasi</th></tr></thead>
+                        <tbody id="historyTable"><tr><td class="table-state" colspan="6">Memuat riwayat pembacaan.</td></tr></tbody>
+                    </table>
+                </div>
+            </section>
+        </main>
+    </div>
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="js/common.js"></script>
+    <script src="js/shell.js"></script>
+    <script src="js/intro.js"></script>
+    <script src="js/app.js"></script>
 </body>
 </html>

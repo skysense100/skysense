@@ -3,7 +3,7 @@ const axios = require("axios");
 
 const router = express.Router();
 
-const ML_API_URL = "http://127.0.0.1:8000";
+const ML_API_URL = process.env.ML_API_URL || "http://127.0.0.1:8000";
 
 
 // ==========================================================
@@ -15,7 +15,7 @@ router.get("/forecast", async (req, res) => {
     try {
 
         const response = await axios.get(
-            `${ML_API_URL}/predict/forecast`
+            `${ML_API_URL}/forecast?days=${req.query.days || 7}`
         );
 
         res.json(response.data);

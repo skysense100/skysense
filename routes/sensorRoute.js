@@ -1,118 +1,405 @@
+
+"use strict";
+
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
 
-// ==============================
-// 1. POST data dari MQTT
-// ==============================
-router.post("/", (req, res) => {
-    const { suhu, kelembapan } = req.body;
+// =====================================================
+// DATABASE HELPER
+// =====================================================
 
-    if (suhu === undefined || kelembapan === undefined) {
-        return res.status(400).json({ error: "Data tidak lengkap" });
+function dbQuery(sql, params = []) {
+    return new Promise((resolve, reject) => {
+        db.query(sql, params, (error, rows) => {
+            if (error) {
+                reject(error);
+                return;
+            }
+
+            resolve(rows);
+        });
+    });
+}
+
+function parseOptionalNumber(body, field, options = {}) {
+    const raw = body[field];
+
+    if (
+        raw === undefined ||
+        raw === null ||
+        raw === ""
+    ) {
+        return {
+            value: null,
+            error: null
+        };
     }
 
-    const sql = "INSERT INTO sensor_data (suhu, kelembapan) VALUES (?, ?)";
-    db.query(sql, [suhu, kelembapan], (err, result) => {
-        if (err) {
-            console.error("Error insert:", err.message);
-            return res.status(500).json({ error: "Database error" });
+    const value = Number(raw);
+
+    if (!Number.isFinite(value)) {
+        return {
+            value: null,
+            error: `${field} harus berupa angka yang valid`
+        };
+    }
+
+    if (
+        options.min !== undefined &&
+        value < options.min
+    ) {
+        return {
+            value: null,
+            error: `${field} tidak boleh kurang dari ${options.min}`
+        };
+    }
+
+    if (
+        options.max !== undefined &&
+        value > options.max
+    ) {
+        return {
+            value: null,
+            error: `${field} tidak boleh lebih dari ${options.max}`
+        };
+    }
+
+    return {
+        value,
+        error: null
+    };
+}
+
+function validateSensorPayload(body) {
+    if (
+        !body ||
+        typeof body !== "object" ||
+        Array.isArray(body)
+    ) {
+        return {
+            valid: false,
+            error: "Request body harus berupa objek JSON"
+        };
+    }
+
+    const fields = {
+        suhu: {},
+        kelembapan: {
+            min: 0,
+            max: 100
+        },
+        kecepatan_angin: {
+            min: 0
+        },
+        arahangin: {
+            min: 0,
+            max: 360
+        },
+        curah_hujan: {
+            min: 0
+        },
+        intensitas_cahaya: {
+            min: 0
         }
-        res.json({ message: "Data berhasil disimpan" });
-    });
+    };
+
+    const values = {};
+
+    for (const [field, options] of Object.entries(fields)) {
+        const result = parseOptionalNumber(
+            body,
+            field,
+            options
+        );
+
+        if (result.error) {
+            return {
+                valid: false,
+                error: result.error
+            };
+        }
+
+        values[field] = result.value;
+    }
+
+    if (
+        values.suhu === null ||
+        values.kelembapan === null
+    ) {
+        return {
+            valid: false,
+            error: "Suhu dan kelembapan wajib diisi"
+        };
+    }
+
+    return {
+        valid: true,
+        values
+    };
+}
+
+
+// =====================================================
+// 1. POST SENSOR DATA
+// POST /api/sensor
+// =====================================================
+
+router.post("/", async (req, res) => {
+    const validation = validateSensorPayload(req.body);
+
+    if (!validation.valid) {
+        return res.status(400).json({
+            success: false,
+            message: validation.error
+        });
+    }
+
+    const {
+        suhu,
+        kelembapan,
+        kecepatan_angin,
+        arahangin,
+        curah_hujan,
+        intensitas_cahaya
+    } = validation.values;
+
+    try {
+        const result = await dbQuery(
+            `INSERT INTO sensor_data (
+                suhu,
+                kelembapan,
+                kecepatan_angin,
+                arahangin,
+                curah_hujan,
+                intensitas_cahaya
+            ) VALUES (?, ?, ?, ?, ?, ?)`,
+            [
+                suhu,
+                kelembapan,
+                kecepatan_angin,
+                arahangin,
+                curah_hujan,
+                intensitas_cahaya
+            ]
+        );
+
+        return res.status(201).json({
+            success: true,
+            message: "Data berhasil disimpan",
+            data: {
+                id: result.insertId
+            }
+        });
+
+    } catch (error) {
+        console.error(
+            "[Sensor] Insert failed:",
+            error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal menyimpan data sensor"
+        });
+    }
 });
 
 
-// ==============================
-// 2. GET data terbaru
-// ==============================
-router.get("/latest", (req, res) => {
-    const sql = "SELECT * FROM sensor_data ORDER BY id DESC LIMIT 1";
-    db.query(sql, (err, rows) => {
-        if (err || !Array.isArray(rows) || rows.length === 0) {
+// =====================================================
+// 2. GET LATEST SENSOR DATA
+// GET /api/sensor/latest
+// =====================================================
+
+router.get("/latest", async (req, res) => {
+    try {
+        const rows = await dbQuery(
+            `SELECT *
+             FROM sensor_data
+             ORDER BY id DESC
+             LIMIT 1`
+        );
+
+        if (rows.length === 0) {
             return res.json({
                 suhu: null,
                 kelembapan: null,
                 kecepatan_angin: null,
+                arahangin: null,
                 curah_hujan: null,
-                intensitas_cahaya: null
+                intensitas_cahaya: null,
+                created_at: null
             });
         }
-        res.json(rows[0] || {});
-    });
+
+        return res.json(rows[0]);
+
+    } catch (error) {
+        console.error(
+            "[Sensor] Latest query failed:",
+            error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal mengambil data sensor terbaru"
+        });
+    }
 });
 
 
-// ==============================
-// 3. GET history untuk tabel & grafik
-// ==============================
-router.get("/history", (req, res) => {
-    const sql = "SELECT * FROM sensor_data ORDER BY id DESC LIMIT 50";
-    db.query(sql, (err, rows) => {
-        if (err || !Array.isArray(rows)) {
-            return res.json([]);
-        }
-        res.json(rows);
-    });
+// =====================================================
+// 3. GET SENSOR HISTORY
+// GET /api/sensor/history
+// =====================================================
+
+router.get("/history", async (req, res) => {
+    const requestedLimit = Number(req.query.limit);
+
+    const limit =
+        Number.isSafeInteger(requestedLimit) &&
+        requestedLimit > 0
+            ? Math.min(requestedLimit, 500)
+            : 50;
+
+    try {
+        const rows = await dbQuery(
+            `SELECT *
+             FROM sensor_data
+             ORDER BY id DESC
+             LIMIT ?`,
+            [limit]
+        );
+
+        return res.json(rows);
+
+    } catch (error) {
+        console.error(
+            "[Sensor] History query failed:",
+            error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal mengambil histori sensor"
+        });
+    }
 });
 
 
-// ==============================
-// 4. GET alert (suhu > 35 atau kelembapan > 85)
-// ==============================
-router.get("/alerts", (req, res) => {
-    const sql = `
-        SELECT * FROM sensor_data 
-        WHERE suhu > 35 OR kelembapan > 85
-        ORDER BY id DESC LIMIT 10
-    `;
-    db.query(sql, (err, rows) => {
-        if (err || !Array.isArray(rows)) {
-            return res.json([]);
-        }
-        res.json(rows);
-    });
+// =====================================================
+// 4. GET SENSOR ALERTS
+// GET /api/sensor/alerts
+// =====================================================
+
+router.get("/alerts", async (req, res) => {
+    try {
+        const rows = await dbQuery(
+            `SELECT *
+             FROM sensor_data
+             WHERE suhu > 35
+                OR kelembapan > 85
+             ORDER BY id DESC
+             LIMIT 10`
+        );
+
+        return res.json(rows);
+
+    } catch (error) {
+        console.error(
+            "[Sensor] Alerts query failed:",
+            error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal mengambil alert sensor"
+        });
+    }
 });
-// ==============================
-// 5. GET semua riwayat
-// ==============================
-router.get("/history-all", (req, res) => {
-    const sql = "SELECT * FROM sensor_data ORDER BY id DESC";
-    db.query(sql, (err, rows) => {
-        if (err || !Array.isArray(rows)) {
-            return res.json([]);
-        }
-        res.json(rows);
-    });
+
+
+// =====================================================
+// 5. GET ALL SENSOR HISTORY
+// GET /api/sensor/history-all
+// =====================================================
+
+router.get("/history-all", async (req, res) => {
+    try {
+        const rows = await dbQuery(
+            `SELECT *
+             FROM sensor_data
+             ORDER BY id DESC`
+        );
+
+        return res.json(rows);
+
+    } catch (error) {
+        console.error(
+            "[Sensor] History-all query failed:",
+            error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal mengambil seluruh histori"
+        });
+    }
 });
-// ==============================
-// 6. GET rata-rata harian (avgdata)
-// ==============================
-router.get("/avgdata", (req, res) => {
-    const sql = `
-        SELECT
-            DATE(created_at) AS tanggal,
-            AVG(suhu) AS avg_temperature,
-            MAX(suhu) AS max_temperature,
-            MIN(suhu) AS min_temperature,
-            AVG(kelembapan) AS avg_humidity,
-            MAX(kelembapan) AS max_humidity,
-            MIN(kelembapan) AS min_humidity,
-            AVG(kecepatan_angin) AS avg_wind_speed,
-            MAX(kecepatan_angin) AS max_wind_speed,
-            MIN(kecepatan_angin) AS min_wind_speed,
-            AVG(intensitas_cahaya) AS avg_ldr,
-            MAX(intensitas_cahaya) AS max_ldr,
-            MIN(intensitas_cahaya) AS min_ldr
-        FROM sensor_data
-        GROUP BY DATE(created_at)
-        ORDER BY tanggal DESC
-    `;
-    db.query(sql, (err, rows) => {
-        if (err || !Array.isArray(rows)) {
-            return res.json([]);
-        }
-        res.json(rows);
-    });
+
+
+// =====================================================
+// 6. GET DAILY AVERAGE
+// GET /avgdata
+//
+// Legacy endpoint untuk riwayat.html.
+// Data tetap berasal dari sensor_data.
+// =====================================================
+
+router.get("/avgdata", async (req, res) => {
+    try {
+        const rows = await dbQuery(
+            `SELECT
+                DATE(created_at) AS tanggal,
+
+                AVG(suhu) AS avg_temperature,
+                MAX(suhu) AS max_temperature,
+                MIN(suhu) AS min_temperature,
+
+                AVG(kelembapan) AS avg_humidity,
+                MAX(kelembapan) AS max_humidity,
+                MIN(kelembapan) AS min_humidity,
+
+                AVG(kecepatan_angin) AS avg_wind_speed,
+                MAX(kecepatan_angin) AS max_wind_speed,
+                MIN(kecepatan_angin) AS min_wind_speed,
+
+                AVG(intensitas_cahaya) AS avg_ldr,
+                MAX(intensitas_cahaya) AS max_ldr,
+                MIN(intensitas_cahaya) AS min_ldr
+
+            FROM sensor_data
+
+            WHERE created_at IS NOT NULL
+
+            GROUP BY DATE(created_at)
+
+            ORDER BY tanggal DESC`
+        );
+
+        return res.json(rows);
+
+    } catch (error) {
+        console.error(
+            "[Sensor] Average query failed:",
+            error.message
+        );
+
+        return res.status(500).json({
+            success: false,
+            message: "Gagal mengambil rata-rata harian"
+        });
+    }
 });
+
 module.exports = router;
