@@ -79,7 +79,6 @@
 
 html {
     min-width: 320px;
-    scrollbar-gutter: stable;
 }
 
 body {
@@ -93,8 +92,11 @@ body {
     -webkit-font-smoothing: antialiased;
 }
 
+html.nav-open,
+html.nav-open body,
 body.nav-open {
     overflow: hidden;
+    overscroll-behavior: none;
 }
 
 button,
@@ -1413,14 +1415,39 @@ body.nav-open .drawer-sidebar {
 .table-responsive {
     max-width: 100%;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
     border: 1px solid var(--border-default);
     border-radius: var(--radius-md);
+    background:
+        linear-gradient(to right, #ffffff 30%, rgba(255, 255, 255, 0)),
+        linear-gradient(to right, rgba(255, 255, 255, 0), #ffffff 70%) 100% 0,
+        radial-gradient(farthest-side at 0 50%, rgba(10, 25, 41, 0.12), rgba(10, 25, 41, 0)),
+        radial-gradient(farthest-side at 100% 50%, rgba(10, 25, 41, 0.12), rgba(10, 25, 41, 0)) 100% 0;
+    background-repeat: no-repeat;
+    background-color: var(--bg-surface);
+    background-size: 28px 100%, 28px 100%, 10px 100%, 10px 100%;
+    background-attachment: local, local, scroll, scroll;
+}
+
+.table-scroll-hint {
+    display: none;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+    color: var(--text-secondary);
+    font-size: 0.72rem;
+    font-weight: 500;
+    white-space: nowrap;
 }
 
 table {
     width: 100%;
     min-width: 720px;
     border-collapse: collapse;
+}
+
+.history-container table {
+    min-width: 0;
 }
 
 th {
@@ -1439,6 +1466,11 @@ td {
     color: var(--text-primary);
     font-size: 0.8rem;
     vertical-align: top;
+}
+
+.history-container th,
+.history-container td {
+    padding: 11px 10px;
 }
 
 tbody tr:hover {
@@ -1846,6 +1878,10 @@ tbody tr:hover {
 ===================================================== */
 
 @media (min-width: 1120px) {
+    html {
+        scrollbar-gutter: stable;
+    }
+
     .drawer-sidebar {
         transform: translateX(0);
     }
@@ -1920,6 +1956,17 @@ tbody tr:hover {
 }
 
 @media (max-width: 1119px) {
+    .logo-box,
+    .chart-tab,
+    .sensor-topbar-btn,
+    .page-size-control select {
+        min-height: 44px;
+    }
+
+    .topbar-with-nav {
+        position: static;
+    }
+
     .topbar-with-nav .header-left {
         flex-wrap: wrap;
     }
@@ -1932,13 +1979,30 @@ tbody tr:hover {
         grid-template-columns: 1fr;
     }
 
-    .chart-grid,
     .status-diagnostics-grid {
         grid-template-columns: 1fr;
     }
 
     .sensor-grid {
         grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+
+    .history-container table {
+        min-width: 720px;
+    }
+
+    .table-scroll-hint {
+        display: inline-flex;
+    }
+}
+
+@media (max-width: 899px) {
+    .chart-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .team-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
     }
 }
 
@@ -1953,6 +2017,7 @@ tbody tr:hover {
     }
 
     .topbar {
+        position: static;
         flex-wrap: wrap;
         gap: var(--space-2);
         padding: 10px 16px;
@@ -1965,6 +2030,16 @@ tbody tr:hover {
     .topbar-status {
         width: 100%;
         justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 6px 10px;
+    }
+
+    .topbar-status-meta {
+        flex: 1 1 auto;
+        white-space: normal;
+        text-align: right;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
     }
 
     .content {
@@ -2001,20 +2076,30 @@ tbody tr:hover {
         height: 260px;
     }
 
-    .topbar-with-nav {
-        position: static;
-    }
-
     .sensor-topbar {
         width: 100%;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
         gap: 4px;
+        padding: 4px;
+        background:
+            linear-gradient(to right, var(--bg-subtle) 30%, rgba(244, 247, 250, 0)),
+            linear-gradient(to right, rgba(244, 247, 250, 0), var(--bg-subtle) 70%) 100% 0,
+            radial-gradient(farthest-side at 0 50%, rgba(10, 25, 41, 0.14), rgba(10, 25, 41, 0)),
+            radial-gradient(farthest-side at 100% 50%, rgba(10, 25, 41, 0.14), rgba(10, 25, 41, 0)) 100% 0;
+        background-repeat: no-repeat;
+        background-color: var(--bg-subtle);
+        background-size: 20px 100%, 20px 100%, 8px 100%, 8px 100%;
+        background-attachment: local, local, scroll, scroll;
     }
 
     .sensor-topbar-btn {
-        flex: 1 1 auto;
+        flex: 0 0 auto;
         min-height: 44px;
-        padding: 8px 10px;
+        padding: 8px 12px;
         font-size: 0.76rem;
     }
 
@@ -2088,8 +2173,31 @@ tbody tr:hover {
         align-self: flex-end;
     }
 
-    .control-group {
-        grid-template-columns: 1fr;
+    .controls-panel .control-group:first-child {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .controls-panel .control-group:first-child .field:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .field input[type="date"] {
+        padding: 8px 8px;
+        font-size: 0.82rem;
+    }
+
+    .controls-panel .control-group:last-child {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .controls-panel .control-group:last-child #exportXlsx {
+        grid-column: 1 / -1;
+    }
+
+    .history-container .card-header {
+        align-items: center;
+        flex-wrap: wrap;
+        gap: 4px 10px;
     }
 
     .pagination {

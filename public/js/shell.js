@@ -103,6 +103,7 @@ document.addEventListener("DOMContentLoaded", () => {
             return;
         }
 
+        document.documentElement.classList.toggle("nav-open", open);
         body.classList.toggle("nav-open", open);
 
         if (toggle) {
@@ -324,6 +325,12 @@ document.addEventListener("DOMContentLoaded", () => {
         window.addEventListener("pageshow", () => {
             window.clearTimeout(navTransitionTimerId);
             body.classList.remove("is-page-leaving");
+            document.documentElement.classList.remove("nav-open");
+            body.classList.remove("nav-open");
+            if (toggle) {
+                toggle.setAttribute("aria-expanded", "false");
+            }
+            syncSidebarAriaForViewport();
         });
     }
 
