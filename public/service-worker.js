@@ -1,6 +1,6 @@
 "use strict";
 
-const SW_VERSION = "skysense-v1";
+const SW_VERSION = "skysense-v2";
 const CACHE_PREFIX = "skysense-";
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const PAGE_CACHE = `${SW_VERSION}-pages`;
@@ -74,8 +74,14 @@ self.addEventListener("install", event => {
         Promise.all([
             precacheGroup(STATIC_CACHE, PRECACHE_STATIC_ASSETS),
             precacheGroup(PAGE_CACHE, PRECACHE_CORE_PAGES)
-        ]).then(() => self.skipWaiting())
+        ])
     );
+});
+
+self.addEventListener("message", event => {
+    if (event.data && event.data.type === "SKYSENSE_SKIP_WAITING") {
+        self.skipWaiting();
+    }
 });
 
 self.addEventListener("activate", event => {

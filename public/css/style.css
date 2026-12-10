@@ -1937,9 +1937,11 @@ tbody tr:hover {
     html.sidebar-collapsed .logo-text,
     html.sidebar-collapsed .nav-label,
     html.sidebar-collapsed .sidebar-footnote,
+    html.sidebar-collapsed .sidebar-pwa-status-text,
     body.sidebar-collapsed .logo-text,
     body.sidebar-collapsed .nav-label,
-    body.sidebar-collapsed .sidebar-footnote {
+    body.sidebar-collapsed .sidebar-footnote,
+    body.sidebar-collapsed .sidebar-pwa-status-text {
         display: none;
     }
 
@@ -1949,7 +1951,11 @@ tbody tr:hover {
     }
 
     html.sidebar-collapsed .drawer-sidebar nav a,
-    body.sidebar-collapsed .drawer-sidebar nav a {
+    html.sidebar-collapsed .sidebar-install-btn,
+    html.sidebar-collapsed .sidebar-pwa-status,
+    body.sidebar-collapsed .drawer-sidebar nav a,
+    body.sidebar-collapsed .sidebar-install-btn,
+    body.sidebar-collapsed .sidebar-pwa-status {
         justify-content: center;
         padding: 10px;
     }
@@ -2231,5 +2237,250 @@ tbody tr:hover {
         transition-duration: 0.01ms !important;
         animation-duration: 0.01ms !important;
         animation-iteration-count: 1 !important;
+    }
+}
+
+/* =====================================================
+   PWA INSTALL CONTROL, GUIDE MODAL & UPDATE BANNER
+===================================================== */
+
+.sidebar-pwa {
+    margin-top: auto;
+    padding-top: var(--space-3);
+    border-top: 1px solid rgba(199, 213, 227, 0.14);
+}
+
+.sidebar-pwa[hidden] {
+    display: none;
+}
+
+.sidebar-install-btn {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 44px;
+    padding: 10px 12px;
+    border: 1px solid rgba(103, 212, 242, 0.34);
+    border-radius: var(--radius-sm);
+    background: rgba(103, 212, 242, 0.1);
+    color: #ffffff;
+    font-size: 0.86rem;
+    font-weight: 600;
+    text-align: left;
+    white-space: nowrap;
+    transition: background-color var(--transition-ui), border-color var(--transition-ui), color var(--transition-ui);
+}
+
+.sidebar-install-btn i {
+    flex: 0 0 18px;
+    width: 18px;
+    text-align: center;
+    color: var(--accent-cyan);
+    font-size: 0.95rem;
+}
+
+.sidebar-install-btn:hover {
+    border-color: var(--accent-cyan);
+    background: rgba(103, 212, 242, 0.18);
+}
+
+.sidebar-install-btn[hidden] {
+    display: none;
+}
+
+.sidebar-pwa-status {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 1px solid rgba(134, 204, 168, 0.32);
+    border-radius: var(--radius-sm);
+    background: rgba(13, 92, 56, 0.24);
+    color: #d6f5e5;
+    font-size: 0.8rem;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.sidebar-pwa-status i {
+    flex: 0 0 18px;
+    width: 18px;
+    text-align: center;
+    color: #86cca8;
+}
+
+.sidebar-pwa-status[hidden] {
+    display: none;
+}
+
+.pwa-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2500;
+    display: grid;
+    place-items: center;
+    padding: var(--space-4);
+    background: rgba(10, 25, 41, 0.62);
+}
+
+.pwa-modal-backdrop[hidden] {
+    display: none;
+}
+
+.pwa-modal-card {
+    width: min(460px, 100%);
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    padding: var(--space-5);
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-md);
+}
+
+.pwa-modal-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    margin-bottom: var(--space-3);
+}
+
+.pwa-modal-title-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.pwa-modal-icon {
+    display: inline-grid;
+    flex: 0 0 auto;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 1px solid var(--navy-800);
+    border-radius: var(--radius-sm);
+    background: var(--navy-950);
+    color: var(--accent-cyan);
+}
+
+.pwa-modal-header h2 {
+    margin: 0;
+    color: var(--navy-950);
+    font-size: 1.05rem;
+    font-weight: 700;
+    line-height: 1.25;
+}
+
+.pwa-modal-close {
+    flex: 0 0 auto;
+    border-color: var(--border-default);
+    color: var(--navy-900);
+}
+
+.pwa-modal-desc {
+    margin: 0 0 var(--space-3);
+    color: var(--text-secondary);
+    font-size: 0.86rem;
+    line-height: 1.55;
+}
+
+.pwa-guide-steps {
+    display: grid;
+    gap: 8px;
+    margin: 0;
+    padding: 12px 14px 12px 30px;
+    border: 1px solid var(--border-default);
+    border-radius: var(--radius-md);
+    background: var(--bg-subtle);
+    color: var(--text-primary);
+    font-size: 0.86rem;
+    line-height: 1.5;
+}
+
+.pwa-modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: var(--space-4);
+}
+
+.pwa-update-banner {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 2200;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(380px, calc(100vw - 32px));
+    padding: 16px;
+    border: 1px solid var(--navy-800);
+    border-radius: var(--radius-md);
+    background: var(--navy-950);
+    color: #f4f8fc;
+    box-shadow: var(--shadow-md);
+}
+
+.pwa-update-banner[hidden] {
+    display: none;
+}
+
+.pwa-update-copy {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+}
+
+.pwa-update-copy i {
+    margin-top: 2px;
+    color: var(--accent-cyan);
+}
+
+.pwa-update-title {
+    margin: 0;
+    color: #ffffff;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.pwa-update-sub {
+    margin: 3px 0 0;
+    color: #c4d6e8;
+    font-size: 0.78rem;
+    line-height: 1.45;
+}
+
+.pwa-update-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+.pwa-update-actions .button {
+    flex: 1 1 auto;
+    min-height: 44px;
+    font-size: 0.82rem;
+}
+
+.pwa-update-actions .pwa-update-later {
+    border-color: rgba(199, 213, 227, 0.32);
+    background: rgba(255, 255, 255, 0.08);
+    color: #f4f8fc;
+}
+
+.pwa-update-actions .pwa-update-later:hover {
+    border-color: var(--accent-cyan);
+    background: rgba(103, 212, 242, 0.16);
+}
+
+@media (max-width: 760px) {
+    .pwa-update-banner {
+        right: 16px;
+        bottom: 16px;
+        left: 16px;
+        width: auto;
     }
 }
