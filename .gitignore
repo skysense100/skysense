@@ -9,6 +9,10 @@ __pycache__/
 # Environment
 .env
 .env.*
+!.env.example
+
+# SQL dumps & local backups
+*.sql
 
 # Python cache
 ml/**/__pycache__/

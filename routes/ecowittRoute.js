@@ -3,6 +3,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
+const { isAuthorizedAdmin, sanitizeDiagnosticText } = require("../middleware/security");
 
 const DEVICE_ID =
     process.env.ECOWITT_DEVICE_ID || "skysense-ecowitt-01";
@@ -32,18 +33,46 @@ function dbQuery(sql, values = []) {
     });
 }
 
-function getHistoryLimit(rawValue) {
+function parseHistoryLimit(rawValue) {
     if (rawValue === undefined || rawValue === null || rawValue === "") {
-        return DEFAULT_HISTORY_LIMIT;
+        return { valid: true, limit: DEFAULT_HISTORY_LIMIT };
     }
 
-    const requested = Number(rawValue);
-
-    if (!Number.isFinite(requested) || requested <= 0) {
-        return DEFAULT_HISTORY_LIMIT;
+    const str = String(rawValue).trim();
+    if (!/^\d+$/.test(str)) {
+        return { valid: false, limit: DEFAULT_HISTORY_LIMIT };
     }
 
-    return Math.min(Math.floor(requested), MAX_HISTORY_LIMIT);
+    const requested = Number(str);
+    if (!Number.isSafeInteger(requested) || requested <= 0) {
+        return { valid: false, limit: DEFAULT_HISTORY_LIMIT };
+    }
+
+    return {
+        valid: true,
+        limit: Math.min(requested, MAX_HISTORY_LIMIT)
+    };
+}
+
+function formatPublicError(rawError, req) {
+    if (!rawError) {
+        return null;
+    }
+
+    const sanitized = sanitizeDiagnosticText(rawError);
+    if (!sanitized) {
+        return null;
+    }
+
+    const isProd = process.env.NODE_ENV === "production" || Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
+    if (isProd && !isAuthorizedAdmin(req)) {
+        if (/^Device offline\./i.test(sanitized)) {
+            return sanitized;
+        }
+        return "Detail diagnostik internal dibatasi pada sesi publik.";
+    }
+
+    return sanitized;
 }
 
 function sendServerError(res, error, context) {
@@ -141,8 +170,8 @@ router.get("/status", async (req, res) => {
                 last_observed_at: device.last_observed_at,
                 observation_age_seconds: observationAge,
                 stale_after_seconds: STALE_AFTER_SECONDS,
-                status_message: statusMessage,
-                last_error: device.last_error
+                status_message: sanitizeDiagnosticText(statusMessage),
+                last_error: formatPublicError(device.last_error, req)
             }
         });
     } catch (error) {
@@ -169,9 +198,16 @@ router.get("/latest", async (req, res) => {
             [DEVICE_ID]
         );
 
+        const logRow = rows[0] || null;
+        if (logRow && logRow.error_message) {
+            logRow.error_message = String(logRow.status || "").toLowerCase() === "failed"
+                ? formatPublicError(logRow.error_message, req)
+                : sanitizeDiagnosticText(logRow.error_message);
+        }
+
         return res.json({
             success: true,
-            data: rows[0] || null
+            data: logRow
         });
     } catch (error) {
         return sendServerError(res, error, "GET /latest");
@@ -186,7 +222,14 @@ router.get("/latest", async (req, res) => {
 
 router.get("/history", async (req, res) => {
     try {
-        const limit = getHistoryLimit(req.query.limit);
+        const parsedLimit = parseHistoryLimit(req.query.limit);
+        if (!parsedLimit.valid) {
+            return res.status(400).json({
+                success: false,
+                message: "Parameter limit harus berupa bilangan bulat positif."
+            });
+        }
+        const limit = parsedLimit.limit;
 
         const rows = await dbQuery(
             `
@@ -228,9 +271,16 @@ router.get("/sync-status", async (req, res) => {
             `
         );
 
+        const logRow = rows[0] || null;
+        if (logRow && logRow.error_message) {
+            logRow.error_message = String(logRow.status || "").toLowerCase() === "failed"
+                ? formatPublicError(logRow.error_message, req)
+                : sanitizeDiagnosticText(logRow.error_message);
+        }
+
         return res.json({
             success: true,
-            data: rows[0] || null
+            data: logRow
         });
     } catch (error) {
         return sendServerError(res, error, "GET /sync-status");

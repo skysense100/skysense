@@ -45,6 +45,7 @@ const elements = {
     currentTime: document.getElementById("currentTime"),
     currentStatus: document.getElementById("currentStatus"),
     currentTemp: document.getElementById("currentTemp"),
+    currentTempUnit: document.getElementById("currentReadingTitle"),
 
     temperature: document.getElementById("temperature"),
     humidity: document.getElementById("humidity"),
@@ -360,12 +361,13 @@ function renderDeviceStatus() {
 
     const currentStatusLabels = {
         online: "Data Aktual Ecowitt",
-        offline: "Data Historis Terakhir",
+        offline: "Sensor Offline (Data Real-Time Tidak Tersedia)",
         stale: "Data Terakhir Tidak Diperbarui",
         unknown: "Status Data Belum Diketahui"
     };
 
     setText(elements.currentStatus, currentStatusLabels[status]);
+    syncDashboardCards();
     renderHistoryInfo();
 }
 
@@ -375,18 +377,45 @@ function renderDeviceStatus() {
 // -----------------------------------------------------
 
 function renderEmptyDashboard() {
-    setText(elements.currentTemp, "Tidak tersedia");
-    setText(elements.temperature, "Tidak tersedia");
-    setText(elements.humidity, "Tidak tersedia");
-    setText(elements.arahangin, "Tidak tersedia");
-    setText(elements.wind, "Tidak tersedia");
-    setText(elements.rainfall, "Tidak tersedia");
-    setText(elements.light, "Tidak tersedia");
+    setText(elements.currentTemp, "--");
+    if (elements.currentTempUnit) {
+        elements.currentTempUnit.hidden = true;
+    }
+    setText(elements.temperature, "--");
+    setText(elements.humidity, "--");
+    setText(elements.arahangin, "--");
+    setText(elements.wind, "--");
+    setText(elements.rainfall, "--");
+    setText(elements.light, "--");
+}
+
+
+function syncDashboardCards() {
+    const status = getStatus();
+    if (status === "offline" || status === "unknown") {
+        renderEmptyDashboard();
+        return;
+    }
+
+    if (latestData) {
+        updateDashboard(latestData);
+    } else {
+        renderEmptyDashboard();
+    }
 }
 
 
 function updateDashboard(data) {
-    if (!data) return;
+    if (!data) {
+        renderEmptyDashboard();
+        return;
+    }
+
+    const status = getStatus();
+    if (status === "offline" || status === "unknown") {
+        renderEmptyDashboard();
+        return;
+    }
 
     const temperature = getNumber(data.temperature_c);
     const humidity = getNumber(data.relative_humidity_pct);
@@ -396,17 +425,20 @@ function updateDashboard(data) {
 
     setText(
         elements.currentTemp,
-        temperature === null ? "--.-" : temperature.toFixed(1)
+        temperature === null ? "--" : temperature.toFixed(1)
     );
+    if (elements.currentTempUnit) {
+        elements.currentTempUnit.hidden = temperature === null;
+    }
 
     setText(
         elements.temperature,
-        temperature === null ? "--.- °C" : `${temperature.toFixed(1)} °C`
+        temperature === null ? "--" : `${temperature.toFixed(1)} °C`
     );
 
     setText(
         elements.humidity,
-        humidity === null ? "--%" : `${humidity.toFixed(0)}%`
+        humidity === null ? "--" : `${humidity.toFixed(0)}%`
     );
 
     setText(
@@ -416,18 +448,18 @@ function updateDashboard(data) {
 
     setText(
         elements.wind,
-        windSpeed === null ? "-- m/s" : `${windSpeed.toFixed(1)} m/s`
+        windSpeed === null ? "--" : `${windSpeed.toFixed(1)} m/s`
     );
 
     setText(
         elements.rainfall,
-        rainfall === null ? "-- mm" : `${rainfall.toFixed(1)} mm`
+        rainfall === null ? "--" : `${rainfall.toFixed(1)} mm`
     );
 
     setText(
         elements.light,
         solarRadiation === null
-            ? "-- W/m²"
+            ? "--"
             : `${solarRadiation.toFixed(1)} W/m²`
     );
 }
@@ -1335,7 +1367,11 @@ async function initializeDashboard() {
         const cachedStatus = window.SkySenseStatus.getLastStatus();
         if (cachedStatus) {
             applySharedDeviceStatus(cachedStatus);
+        } else {
+            renderDeviceStatus();
         }
+    } else {
+        renderDeviceStatus();
     }
 
     // Latest tetap boleh dimuat pada awal halaman sebagai nilai historis terakhir.

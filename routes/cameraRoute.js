@@ -14,7 +14,13 @@ function generateRecommendation(suhu, kelembapan, hujan) {
 // API untuk rekomendasi
 router.get("/recommend", (req, res) => {
     db.query("SELECT * FROM sensor_data ORDER BY id DESC LIMIT 1", (err, rows)=>{
-        if(err) return res.json({error: err});
+        if (err) {
+            console.error("[Camera Route] Query failed:", err.message);
+            return res.status(500).json({
+                success: false,
+                message: "Gagal mengambil data rekomendasi."
+            });
+        }
         if(!rows || rows.length === 0) {
             return res.json({
                 rekomendasi: "Belum ada data sensor.",

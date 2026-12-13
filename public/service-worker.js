@@ -1,6 +1,6 @@
 "use strict";
 
-const SW_VERSION = "skysense-v2";
+const SW_VERSION = "skysense-v4";
 const CACHE_PREFIX = "skysense-";
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const PAGE_CACHE = `${SW_VERSION}-pages`;
@@ -20,7 +20,11 @@ const PRECACHE_STATIC_ASSETS = [
     "/icons/icon-192.png",
     "/icons/icon-512.png",
     "/icons/icon-192-maskable.png",
-    "/icons/icon-512-maskable.png"
+    "/icons/icon-512-maskable.png",
+    "/assets/brand/skysense-favicon.png",
+    "/assets/brand/skysense-logo-horizontal-darkbg.png",
+    "/assets/brand/skysense-symbol-darkbg.png",
+    "/assets/brand/skysense-logo-vertical.png"
 ];
 
 const PRECACHE_CORE_PAGES = [
@@ -41,6 +45,7 @@ function isLocalStaticAsset(pathname) {
         pathname.startsWith("/css/") ||
         pathname.startsWith("/js/") ||
         pathname.startsWith("/icons/") ||
+        pathname.startsWith("/assets/") ||
         pathname === "/manifest.webmanifest"
     );
 }
@@ -129,6 +134,24 @@ async function handleNavigationRequest(request, url) {
 
 async function handleStaticAssetRequest(request, url) {
     const staticCache = await caches.open(STATIC_CACHE);
+    const isCodeAsset = url.pathname.startsWith("/js/") || url.pathname.startsWith("/css/");
+
+    if (isCodeAsset) {
+        try {
+            const networkResponse = await fetch(request);
+            if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
+                await staticCache.put(url.pathname, networkResponse.clone());
+            }
+            return networkResponse;
+        } catch (error) {
+            const cachedCode = await staticCache.match(url.pathname) || await staticCache.match(request);
+            if (cachedCode) {
+                return cachedCode;
+            }
+            throw error;
+        }
+    }
+
     const cachedAsset = await staticCache.match(url.pathname) || await staticCache.match(request);
     if (cachedAsset) {
         return cachedAsset;

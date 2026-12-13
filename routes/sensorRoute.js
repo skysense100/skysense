@@ -4,6 +4,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
+const { requireAdminOrDisabled } = require("../middleware/security");
 
 // =====================================================
 // DATABASE HELPER
@@ -145,7 +146,7 @@ function validateSensorPayload(body) {
 // POST /api/sensor
 // =====================================================
 
-router.post("/", async (req, res) => {
+router.post("/", requireAdminOrDisabled("LEGACY_SENSOR_WRITE_ENABLED", "Endpoint tulis sensor legacy"), async (req, res) => {
     const validation = validateSensorPayload(req.body);
 
     if (!validation.valid) {
@@ -254,13 +255,24 @@ router.get("/latest", async (req, res) => {
 // =====================================================
 
 router.get("/history", async (req, res) => {
-    const requestedLimit = Number(req.query.limit);
-
-    const limit =
-        Number.isSafeInteger(requestedLimit) &&
-        requestedLimit > 0
-            ? Math.min(requestedLimit, 500)
-            : 50;
+    const rawLimit = req.query.limit;
+    let limit = 50;
+    if (rawLimit !== undefined && rawLimit !== "") {
+        if (!/^\d+$/.test(String(rawLimit).trim())) {
+            return res.status(400).json({
+                success: false,
+                message: "Parameter limit harus berupa bilangan bulat positif"
+            });
+        }
+        const requestedLimit = Number(rawLimit);
+        if (!Number.isSafeInteger(requestedLimit) || requestedLimit <= 0) {
+            return res.status(400).json({
+                success: false,
+                message: "Parameter limit harus berupa bilangan bulat positif"
+            });
+        }
+        limit = Math.min(requestedLimit, 500);
+    }
 
     try {
         const rows = await dbQuery(
@@ -324,12 +336,13 @@ router.get("/alerts", async (req, res) => {
 // GET /api/sensor/history-all
 // =====================================================
 
-router.get("/history-all", async (req, res) => {
+router.get("/history-all", requireAdminOrDisabled("LEGACY_SENSOR_READ_ALL_ENABLED", "Endpoint unduh seluruh histori legacy"), async (req, res) => {
     try {
         const rows = await dbQuery(
             `SELECT *
              FROM sensor_data
-             ORDER BY id DESC`
+             ORDER BY id DESC
+             LIMIT 500`
         );
 
         return res.json(rows);

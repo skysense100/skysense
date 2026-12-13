@@ -653,7 +653,57 @@ body.nav-open .drawer-sidebar {
     align-items: center;
     gap: 10px;
     min-width: 0;
+    min-height: 44px;
     text-decoration: none;
+}
+
+.brand-logo-horizontal {
+    display: block;
+    height: 36px;
+    width: auto;
+    max-width: 174px;
+    object-fit: contain;
+}
+
+.brand-logo-symbol {
+    display: none;
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+}
+
+.intro-brand-symbol {
+    width: 38px;
+    height: 38px;
+    object-fit: contain;
+    display: block;
+}
+
+.about-hero-brand {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 24px;
+    align-items: center;
+}
+
+.about-brand-logo {
+    width: 132px;
+    height: auto;
+    max-height: 160px;
+    object-fit: contain;
+    display: block;
+}
+
+@media (max-width: 640px) {
+    .about-hero-brand {
+        grid-template-columns: 1fr;
+        justify-items: start;
+        gap: 16px;
+    }
+
+    .about-brand-logo {
+        width: 110px;
+    }
 }
 
 .logo-mark {
@@ -1935,14 +1985,21 @@ tbody tr:hover {
     }
 
     html.sidebar-collapsed .logo-text,
+    html.sidebar-collapsed .brand-logo-horizontal,
     html.sidebar-collapsed .nav-label,
     html.sidebar-collapsed .sidebar-footnote,
     html.sidebar-collapsed .sidebar-pwa-status-text,
     body.sidebar-collapsed .logo-text,
+    body.sidebar-collapsed .brand-logo-horizontal,
     body.sidebar-collapsed .nav-label,
     body.sidebar-collapsed .sidebar-footnote,
     body.sidebar-collapsed .sidebar-pwa-status-text {
         display: none;
+    }
+
+    html.sidebar-collapsed .brand-logo-symbol,
+    body.sidebar-collapsed .brand-logo-symbol {
+        display: block;
     }
 
     html.sidebar-collapsed .sidebar-collapse i,

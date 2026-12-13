@@ -1,6 +1,7 @@
 
 const axios = require("axios");
 const db = require("../db");
+const { sanitizeDiagnosticText } = require("../middleware/security");
 
 const API_BASE = "https://api.ecowitt.net/api/v3/device";
 
@@ -21,6 +22,7 @@ const POLL_INTERVAL_MS =
 
 let syncInProgress = false;
 let collectorStarted = false;
+let pollTimerId = null;
 
 // =====================================================
 // DATABASE QUERY
@@ -639,6 +641,10 @@ async function syncEcowitt(io) {
         const responseTime =
             Date.now() - startedAt;
 
+        const safeError =
+            sanitizeDiagnosticText(error && error.message ? error.message : "Unknown Ecowitt sync error") ||
+            "Unknown Ecowitt sync error";
+
         // Jika info API berhasil dan melaporkan online,
         // pertahankan status online tetapi catat error ingest.
         const statusToPersist =
@@ -648,13 +654,13 @@ async function syncEcowitt(io) {
                 : "unknown";
 
         const message =
-            `Observation synchronization failed: ${error.message}`;
+            `Observation synchronization failed: ${safeError}`;
 
         try {
             await updateDeviceStatus({
                 status: statusToPersist,
                 message,
-                error: error.message,
+                error: safeError,
                 observedAt: infoObservedAt,
                 apiSuccess: apiInfoSucceeded
             });
@@ -669,7 +675,7 @@ async function syncEcowitt(io) {
             "failed",
             0,
             responseTime,
-            error.message
+            safeError
         );
 
         if (io) {
@@ -683,7 +689,7 @@ async function syncEcowitt(io) {
 
         console.error(
             "[Ecowitt] Sync failed:",
-            error.message
+            safeError
         );
 
     } finally {
@@ -696,8 +702,21 @@ async function syncEcowitt(io) {
 // =====================================================
 
 module.exports = function startEcowittCollector(io) {
+    if (String(process.env.ECOWITT_COLLECTOR_ENABLED || "").toLowerCase() === "false") {
+        console.log("[Ecowitt] Collector explicitly disabled via ECOWITT_COLLECTOR_ENABLED=false.");
+        return { stop() {} };
+    }
+
     if (collectorStarted) {
-        return;
+        return {
+            stop() {
+                if (pollTimerId) {
+                    clearInterval(pollTimerId);
+                    pollTimerId = null;
+                }
+                collectorStarted = false;
+            }
+        };
     }
 
     const requiredVariables = [
@@ -716,7 +735,7 @@ module.exports = function startEcowittCollector(io) {
             missingVariables.join(", ")
         );
 
-        return;
+        return { stop() {} };
     }
 
     collectorStarted = true;
@@ -729,7 +748,17 @@ module.exports = function startEcowittCollector(io) {
     syncEcowitt(io);
 
     // Sinkronisasi berikutnya berdasarkan interval.
-    setInterval(() => {
+    pollTimerId = setInterval(() => {
         syncEcowitt(io);
     }, POLL_INTERVAL_MS);
+
+    return {
+        stop() {
+            if (pollTimerId) {
+                clearInterval(pollTimerId);
+                pollTimerId = null;
+            }
+            collectorStarted = false;
+        }
+    };
 };

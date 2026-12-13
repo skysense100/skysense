@@ -17,6 +17,12 @@ const path = require("path");
 const express = require("express");
 const cors = require("cors");
 const http = require("http");
+const db = require("./db");
+const {
+    securityHeaders,
+    blockPublicSensitivePaths,
+    createRateLimiter
+} = require("./middleware/security");
 
 const { Server } = require("socket.io");
 
@@ -39,19 +45,97 @@ const app = express();
 
 const server = http.createServer(app);
 
-const io = new Server(server);
+const IS_PRODUCTION =
+    process.env.NODE_ENV === "production" ||
+    Boolean(process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PROJECT_ID);
+
+if (IS_PRODUCTION || String(process.env.TRUST_PROXY || "").toLowerCase() === "true") {
+    app.set("trust proxy", 1);
+}
+
+const configuredOrigins = (process.env.CORS_ALLOWED_ORIGINS || "")
+    .split(",")
+    .map(origin => origin.trim())
+    .filter(origin => origin && origin !== "*");
+
+const railwayDomain = (process.env.RAILWAY_PUBLIC_DOMAIN || "").trim();
+if (railwayDomain) {
+    const railwayOrigin = railwayDomain.startsWith("http")
+        ? railwayDomain
+        : `https://${railwayDomain}`;
+    if (!configuredOrigins.includes(railwayOrigin)) {
+        configuredOrigins.push(railwayOrigin);
+    }
+}
+
+const CORS_ALLOWED_ORIGINS = configuredOrigins;
+
+const io = new Server(
+    server,
+    CORS_ALLOWED_ORIGINS.length > 0
+        ? {
+            cors: {
+                origin(requestOrigin, callback) {
+                    if (!requestOrigin || CORS_ALLOWED_ORIGINS.includes(requestOrigin)) {
+                        return callback(null, true);
+                    }
+                    return callback(null, false);
+                },
+                methods: ["GET", "POST"]
+            }
+        }
+        : {}
+);
 
 const PUBLIC_DIRECTORY = path.join(
     __dirname,
     "public"
 );
 
+const DEFAULT_HOST = IS_PRODUCTION ? "0.0.0.0" : "127.0.0.1";
+const HOST =
+    (process.env.SKYSENSE_HOST || DEFAULT_HOST).trim() || DEFAULT_HOST;
+
 const DEFAULT_PORT =
     Number.parseInt(process.env.PORT, 10) || 5000;
 
 app.disable("x-powered-by");
+app.use(securityHeaders);
+app.use(blockPublicSensitivePaths);
 
-app.use(cors());
+const apiLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number.parseInt(process.env.RATE_LIMIT_MAX, 10) || 180,
+    keyPrefix: "api"
+});
+
+const syncStatusLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number.parseInt(process.env.SYNC_STATUS_RATE_LIMIT_MAX, 10) || 60,
+    keyPrefix: "sync-status"
+});
+
+const legacyRestrictedLimiter = createRateLimiter({
+    windowMs: 60 * 1000,
+    max: Number.parseInt(process.env.SENSITIVE_RATE_LIMIT_MAX, 10) || 25,
+    keyPrefix: "legacy-restricted"
+});
+
+if (CORS_ALLOWED_ORIGINS.length > 0) {
+    app.use(cors({
+        origin(requestOrigin, callback) {
+            if (!requestOrigin) {
+                return callback(null, true);
+            }
+
+            return callback(
+                null,
+                CORS_ALLOWED_ORIGINS.includes(requestOrigin)
+            );
+        },
+        methods: ["GET", "POST", "OPTIONS"]
+    }));
+}
 
 app.use(express.json({
     limit: "1mb"
@@ -61,6 +145,35 @@ app.use(express.urlencoded({
     extended: true,
     limit: "1mb"
 }));
+
+// Healthcheck readiness endpoint (terpisah dari status online/offline sensor cuaca).
+app.get("/healthz", async (req, res) => {
+    try {
+        await db.checkHealth(3000);
+        return res.status(200).json({
+            status: "ok",
+            app: "ready",
+            database: "connected",
+            collector_enabled: String(process.env.ECOWITT_COLLECTOR_ENABLED || "").toLowerCase() !== "false",
+            timestamp: new Date().toISOString()
+        });
+    } catch (error) {
+        return res.status(503).json({
+            status: "degraded",
+            app: "not_ready",
+            database: "unavailable",
+            timestamp: new Date().toISOString()
+        });
+    }
+});
+
+app.use("/api/ecowitt/sync-status", syncStatusLimiter);
+app.use("/api/sensor/history-all", legacyRestrictedLimiter);
+app.use("/api/prediction", legacyRestrictedLimiter);
+app.post("/api/sensor", legacyRestrictedLimiter);
+app.post("/api/sensor/", legacyRestrictedLimiter);
+app.use("/api", apiLimiter);
+app.use("/avgdata", apiLimiter);
 
 
 // =====================================================
@@ -77,7 +190,8 @@ app.use(
 // 6. LEGACY SENSOR API
 // =====================================================
 
-// Jalur legacy tetap dipertahankan.
+// Jalur legacy tetap dipertahankan (POST /api/sensor belum memakai autentikasi;
+// batasi ke akses lokal atau tambahkan autentikasi sebelum deployment publik).
 app.use(
     "/api/sensor",
     sensorRoute
@@ -134,6 +248,28 @@ app.get("/camera", (req, res) => {
     );
 });
 
+app.use((error, req, res, next) => {
+    if (error && error.type === "entity.parse.failed") {
+        return res.status(400).json({
+            success: false,
+            message: "Format JSON pada body request tidak valid."
+        });
+    }
+
+    if (error) {
+        console.error("[Server] Unhandled request error:", error.message || "Unknown error");
+        if (res.headersSent) {
+            return next(error);
+        }
+        return res.status(500).json({
+            success: false,
+            message: "Terjadi kesalahan internal pada server."
+        });
+    }
+
+    return next();
+});
+
 
 // =====================================================
 // 11. SOCKET.IO
@@ -156,71 +292,115 @@ io.on("connection", socket => {
 
 
 // =====================================================
-// 12. START MQTT
+// 12. BACKGROUND SERVICE MODULES
 // =====================================================
 
-const mqttClient = require("./mqtt")(io);
+const startMqtt = require("./mqtt");
+const startEcowittCollector = require("./services/ecowittService");
 
-
-// =====================================================
-// 13. START ECOWITT COLLECTOR
-// =====================================================
-
-require("./services/ecowittService")(io);
+let mqttClient = null;
+let ecowittCollector = null;
+let backgroundServicesStarted = false;
 
 
 // =====================================================
-// 14. SERVER STARTUP
+// 13. SERVER STARTUP (FAIL-FAST ON PORT CONFLICT)
 // =====================================================
 
-function startServer(port) {
-    server.once("error", error => {
-        if (
-            error.code === "EADDRINUSE" ||
-            error.code === "EACCES"
-        ) {
-            console.warn(
-                `[Server] Port ${port} tidak tersedia. ` +
-                `Mencoba port ${port + 1}...`
-            );
+function startBackgroundServices() {
+    if (backgroundServicesStarted) {
+        return;
+    }
 
-            startServer(port + 1);
+    backgroundServicesStarted = true;
+    mqttClient = startMqtt(io);
+    ecowittCollector = startEcowittCollector(io);
+}
+
+function startServer(port, host) {
+    let isListening = false;
+
+    const handleStartupError = error => {
+        if (isListening) {
             return;
         }
 
-        console.error(
-            "[Server] Startup failed:",
-            error.message
-        );
+        if (error.code === "EADDRINUSE") {
+            console.error(
+                `[Server] Startup aborted: ${host}:${port} is already in use (EADDRINUSE).`
+            );
+        } else if (error.code === "EACCES") {
+            console.error(
+                `[Server] Startup aborted: permission denied on ${host}:${port} (EACCES).`
+            );
+        } else {
+            console.error(
+                `[Server] Startup failed on ${host}:${port}:`,
+                error.message
+            );
+        }
+
+        process.exit(1);
+    };
+
+    server.once("error", handleStartupError);
+
+    server.on("error", error => {
+        if (isListening) {
+            console.error("[Server] HTTP server error:", error.message);
+        }
     });
 
-    server.listen(port, () => {
-        const address = server.address();
+    server.listen(port, host, () => {
+        isListening = true;
+        server.removeListener("error", handleStartupError);
 
+        const address = server.address();
+        const actualHost =
+            typeof address === "object" && address
+                ? address.address
+                : host;
         const actualPort =
-            typeof address === "object"
+            typeof address === "object" && address
                 ? address.port
                 : port;
 
         console.log("--------------------------------");
         console.log("[Server] SkySense backend started.");
+        console.log(`[Server] Host: ${actualHost}`);
         console.log(`[Server] Port: ${actualPort}`);
         console.log(
-            `[Server] Website: http://localhost:${actualPort}`
+            `[Server] Website: http://${actualHost}:${actualPort}`
         );
         console.log(
             `[Server] Ecowitt: /api/ecowitt/status`
         );
         console.log("--------------------------------");
+
+        startBackgroundServices();
     });
 }
 
 
 // =====================================================
-// 15. GRACEFUL SHUTDOWN
+// 14. GRACEFUL SHUTDOWN
 // =====================================================
 
 let shuttingDown = false;
+
+function stopEcowittCollector() {
+    if (!ecowittCollector) {
+        return;
+    }
+
+    if (typeof ecowittCollector.stop === "function") {
+        ecowittCollector.stop();
+    } else if (typeof ecowittCollector.close === "function") {
+        ecowittCollector.close();
+    } else if (typeof ecowittCollector === "function") {
+        ecowittCollector();
+    }
+}
 
 function shutdown(signal) {
     if (shuttingDown) return;
@@ -231,13 +411,22 @@ function shutdown(signal) {
         `\n[Server] Received ${signal}. Shutting down...`
     );
 
-    if (mqttClient && mqttClient.connected) {
+    stopEcowittCollector();
+
+    if (mqttClient && typeof mqttClient.end === "function") {
         mqttClient.end(false);
     }
 
     io.close(() => {
-        server.close(() => {
+        if (typeof server.closeIdleConnections === "function") {
+            server.closeIdleConnections();
+        }
+        server.close(async () => {
             console.log("[Server] HTTP server closed.");
+            if (typeof db.closePool === "function") {
+                await db.closePool();
+                console.log("[DB] MySQL pool closed.");
+            }
             process.exit(0);
         });
     });
@@ -261,7 +450,7 @@ process.on("SIGTERM", () => {
 
 
 // =====================================================
-// 16. START
+// 15. START
 // =====================================================
 
-startServer(DEFAULT_PORT);
+startServer(DEFAULT_PORT, HOST);
