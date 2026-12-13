@@ -6,6 +6,8 @@ let pageSize = 25;
 let allRows = [];
 let filteredRows = [];
 let currentPage = 1;
+let hasLoadedHistory = false;
+let historyLoadError = false;
 
 function asNumber(value, digits) {
     if (utils && typeof utils.formatNumber === "function") {
@@ -63,19 +65,65 @@ function tableCell(value) {
     return cell;
 }
 
+function getFilterState() {
+    const searchInput = document.getElementById("tableSearch");
+    const startInput = document.getElementById("startDate");
+    const endInput = document.getElementById("endDate");
+    const search = searchInput ? searchInput.value.trim().toLocaleLowerCase("id-ID") : "";
+    const startDate = startInput ? startInput.value.trim() : "";
+    const endDate = endInput ? endInput.value.trim() : "";
+    const hasFilter = Boolean(search || startDate || endDate);
+    const invalidDateRange = Boolean(startDate && endDate && startDate > endDate);
+    return { search, startDate, endDate, hasFilter, invalidDateRange };
+}
+
+function renderEmptyTableRow(body, message) {
+    const row = document.createElement("tr");
+    const cell = tableCell(message);
+    cell.colSpan = 8;
+    cell.className = "table-state";
+    row.appendChild(cell);
+    body.appendChild(row);
+}
+
 function renderTable() {
     const body = document.getElementById("historyFullTable");
     if (!body) return;
     body.replaceChildren();
+    const { hasFilter, invalidDateRange } = getFilterState();
+    const paginationInfo = document.getElementById("paginationInfo");
+    const prevBtn = document.getElementById("previousPage");
+    const nextBtn = document.getElementById("nextPage");
+
+    if (!hasFilter) {
+        let emptyMessage = "Silakan filter Mulai tanggal - Sampai tanggal atau cari nilai/waktu untuk menampilkan data.";
+        let infoMessage = "Terapkan filter tanggal atau pencarian untuk menampilkan observasi.";
+        if (historyLoadError) {
+            emptyMessage = "Riwayat tidak dapat dimuat.";
+            infoMessage = "Riwayat tidak tersedia.";
+        } else if (!hasLoadedHistory) {
+            emptyMessage = "Memuat riwayat observasi.";
+            infoMessage = "Memuat data.";
+        } else if (!allRows.length) {
+            emptyMessage = "Belum ada observasi yang tersimpan.";
+            infoMessage = "Tidak ada observasi untuk ditampilkan.";
+        }
+        renderEmptyTableRow(body, emptyMessage);
+        paginationInfo.textContent = infoMessage;
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        return;
+    }
+
     const start = (currentPage - 1) * pageSize;
     const visibleRows = filteredRows.slice(start, start + pageSize);
     if (!visibleRows.length) {
-        const row = document.createElement("tr");
-        const cell = tableCell("Tidak ada observasi yang sesuai dengan filter.");
-        cell.colSpan = 8;
-        cell.className = "table-state";
-        row.appendChild(cell);
-        body.appendChild(row);
+        renderEmptyTableRow(
+            body,
+            invalidDateRange
+                ? "Rentang tanggal tidak valid. Mulai tanggal tidak boleh melebihi Sampai tanggal."
+                : "Tidak ada observasi yang sesuai dengan filter."
+        );
     } else {
         visibleRows.forEach(rowData => {
             const row = document.createElement("tr");
@@ -93,11 +141,11 @@ function renderTable() {
         });
     }
     const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-    document.getElementById("paginationInfo").textContent = filteredRows.length
+    paginationInfo.textContent = filteredRows.length
         ? "Menampilkan " + String(start + 1) + " sampai " + String(Math.min(start + pageSize, filteredRows.length)) + " dari " + String(filteredRows.length) + " observasi."
-        : "Tidak ada observasi untuk ditampilkan.";
-    document.getElementById("previousPage").disabled = currentPage === 1;
-    document.getElementById("nextPage").disabled = currentPage >= totalPages;
+        : "Tidak ada observasi yang sesuai dengan filter.";
+    prevBtn.disabled = currentPage === 1;
+    nextBtn.disabled = currentPage >= totalPages;
 
     if (utils && typeof utils.replayCssAnimation === "function") {
         utils.replayCssAnimation(body, "is-table-updating");
@@ -112,9 +160,27 @@ function dateInputValue(date) {
 }
 
 function applyFilters() {
-    const search = document.getElementById("tableSearch").value.trim().toLocaleLowerCase("id-ID");
-    const startDate = document.getElementById("startDate").value;
-    const endDate = document.getElementById("endDate").value;
+    const { search, startDate, endDate, hasFilter, invalidDateRange } = getFilterState();
+
+    if (invalidDateRange) {
+        setStatus("Rentang tanggal tidak valid", "Mulai tanggal tidak boleh melebihi Sampai tanggal.", "warning", true);
+        filteredRows = [];
+        currentPage = 1;
+        renderTable();
+        return;
+    }
+
+    if (hasLoadedHistory && !historyLoadError && allRows.length) {
+        setStatus("", "", "", false);
+    }
+
+    if (!hasFilter) {
+        filteredRows = [];
+        currentPage = 1;
+        renderTable();
+        return;
+    }
+
     filteredRows = allRows.filter(row => {
         const date = parseObservedAt(row.observed_at);
         const localDate = date ? dateInputValue(date) : "";
@@ -145,8 +211,13 @@ function applyFilters() {
 }
 
 function exportRows() {
-    if (!filteredRows.length) {
-        setStatus("Tidak ada data untuk diekspor", "Atur ulang filter atau tunggu observasi baru dari Ecowitt.", "warning", true);
+    const { hasFilter, invalidDateRange } = getFilterState();
+    if (!hasFilter) {
+        setStatus("Filter diperlukan sebelum ekspor", "Pilih Mulai tanggal - Sampai tanggal atau masukkan pencarian terlebih dahulu.", "warning", true);
+        return null;
+    }
+    if (invalidDateRange || !filteredRows.length) {
+        setStatus("Tidak ada data untuk diekspor", "Tidak ada observasi yang sesuai dengan filter aktif.", "warning", true);
         return null;
     }
     return filteredRows.map(row => ({
@@ -201,6 +272,8 @@ function exportXlsx() {
 }
 
 async function loadHistory() {
+    hasLoadedHistory = false;
+    historyLoadError = false;
     setStatus("", "", "", false);
     try {
         const response = await fetch(HISTORY_URL, { cache: "no-store" });
@@ -208,22 +281,30 @@ async function loadHistory() {
         const result = await response.json();
         if (!result.success || !Array.isArray(result.data)) throw new Error("Respons riwayat tidak valid");
         allRows = result.data.slice().sort((left, right) => (parseObservedAt(right.observed_at)?.getTime() || 0) - (parseObservedAt(left.observed_at)?.getTime() || 0));
+        hasLoadedHistory = true;
         if (allRows.length) {
             setStatus("", "", "", false);
         } else {
-            setStatus("Belum ada observasi Ecowitt", "Server tidak mengembalikan observasi aktual.", "", true);
+            setStatus("Belum ada observasi aktual", "Server tidak mengembalikan observasi aktual.", "", true);
         }
         applyFilters();
     } catch (error) {
+        hasLoadedHistory = true;
+        historyLoadError = true;
         allRows = [];
         filteredRows = [];
         renderTable();
-        setStatus("Riwayat tidak dapat dimuat", "Server tidak mengembalikan riwayat Ecowitt. Periksa koneksi backend lalu muat ulang halaman.", "warning", true);
+        setStatus("Riwayat tidak dapat dimuat", "Server tidak mengembalikan riwayat observasi. Periksa koneksi backend lalu muat ulang halaman.", "warning", true);
     }
 }
 
 document.addEventListener("DOMContentLoaded", () => {
-    ["tableSearch", "startDate", "endDate"].forEach(id => document.getElementById(id).addEventListener("input", applyFilters));
+    document.getElementById("tableSearch").addEventListener("input", applyFilters);
+    ["startDate", "endDate"].forEach(id => {
+        const el = document.getElementById(id);
+        el.addEventListener("input", applyFilters);
+        el.addEventListener("change", applyFilters);
+    });
     document.getElementById("resetFilters").addEventListener("click", () => {
         document.getElementById("tableSearch").value = "";
         document.getElementById("startDate").value = "";
