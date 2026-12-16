@@ -61,8 +61,7 @@ const elements = {
     deviceStatusTitle: document.getElementById("deviceStatusTitle"),
     deviceStatusMessage: document.getElementById("deviceStatusMessage"),
 
-    lastObservation: document.getElementById("lastObservation"),
-    historyInfo: document.getElementById("historyInfo")
+    lastObservation: document.getElementById("lastObservation")
 };
 
 
@@ -257,30 +256,6 @@ function getStatusLabel(status = getStatus()) {
 }
 
 
-function renderHistoryInfo() {
-    if (!elements.historyInfo) return;
-
-    const status = getStatus();
-
-    if (historyRequestFailed) {
-        elements.historyInfo.textContent =
-            "Riwayat sensor gagal dimuat. Data yang sudah tampil tetap dipertahankan.";
-    } else if (status === "offline") {
-        elements.historyInfo.textContent =
-            "Perangkat sedang offline. Grafik menampilkan data dalam 24 jam terakhir dari observasi terakhir, dan tabel menampilkan 20 pembacaan terbaru yang tersimpan.";
-    } else if (status === "stale") {
-        elements.historyInfo.textContent =
-            "Data sensor belum diperbarui. Grafik menampilkan data dalam 24 jam terakhir dari observasi terakhir, dan tabel menampilkan 20 pembacaan terbaru.";
-    } else if (status === "online") {
-        elements.historyInfo.textContent =
-            "Grafik menampilkan pembacaan 24 jam terakhir. Tabel menampilkan 20 pembacaan terbaru dan diperbarui otomatis.";
-    } else {
-        elements.historyInfo.textContent =
-            "Status perangkat belum diketahui. Grafik dan tabel menampilkan pembacaan historis yang tersimpan.";
-    }
-}
-
-
 // -----------------------------------------------------
 // 5. DEVICE STATUS DISPLAY
 // -----------------------------------------------------
@@ -368,7 +343,6 @@ function renderDeviceStatus() {
 
     setText(elements.currentStatus, currentStatusLabels[status]);
     syncDashboardCards();
-    renderHistoryInfo();
 }
 
 
@@ -1270,7 +1244,6 @@ async function fetchHistoryData() {
         historyRequestFailed = true;
         updateHistoryTable();
         updateChart();
-        renderHistoryInfo();
     } finally {
         historyFetchInProgress = false;
     }
