@@ -228,25 +228,59 @@ app.use(
 
 
 // =====================================================
-// 9. STATIC WEBSITE
+// 9. CLEAN PAGE ROUTES & STATIC WEBSITE
 // =====================================================
+
+const LEGACY_PAGE_REDIRECTS = new Map([
+    ["/index.html", "/"],
+    ["/grafik.html", "/grafik"],
+    ["/riwayat.html", "/riwayat"],
+    ["/status.html", "/status"],
+    ["/camera.html", "/tentang"],
+    ["/camera", "/tentang"],
+    ["/grafik/", "/grafik"],
+    ["/riwayat/", "/riwayat"],
+    ["/status/", "/status"],
+    ["/tentang/", "/tentang"]
+]);
+
+const CLEAN_PAGE_ROUTES = new Map([
+    ["/", "index.html"],
+    ["/grafik", "grafik.html"],
+    ["/riwayat", "riwayat.html"],
+    ["/status", "status.html"],
+    ["/tentang", "camera.html"]
+]);
+
+app.use((req, res, next) => {
+    if (req.method !== "GET" && req.method !== "HEAD") {
+        return next();
+    }
+
+    const rawUrl = req.originalUrl || req.url || "";
+    const queryIndex = rawUrl.indexOf("?");
+    const pathname = queryIndex >= 0 ? rawUrl.slice(0, queryIndex) : rawUrl;
+    const redirectTarget = LEGACY_PAGE_REDIRECTS.get(pathname);
+
+    if (redirectTarget) {
+        const query = queryIndex >= 0 ? rawUrl.slice(queryIndex) : "";
+        return res.redirect(301, redirectTarget + query);
+    }
+
+    return next();
+});
+
+for (const [routePath, filename] of CLEAN_PAGE_ROUTES.entries()) {
+    app.get(routePath, (req, res) => {
+        res.sendFile(path.join(PUBLIC_DIRECTORY, filename));
+    });
+}
 
 app.use(
     express.static(PUBLIC_DIRECTORY, {
         index: "index.html"
     })
 );
-
-
-// =====================================================
-// 10. CAMERA PAGE
-// =====================================================
-
-app.get("/camera", (req, res) => {
-    res.sendFile(
-        path.join(PUBLIC_DIRECTORY, "camera.html")
-    );
-});
 
 app.use((error, req, res, next) => {
     if (error && error.type === "entity.parse.failed") {

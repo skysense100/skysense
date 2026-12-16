@@ -4,7 +4,7 @@
   "short_name": "SkySense",
   "description": "Sistem pemantauan cuaca aktual Lab IWILL menggunakan observasi stasiun MISOL.",
   "lang": "id",
-  "start_url": "/index.html",
+  "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",

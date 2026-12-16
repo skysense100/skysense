@@ -1,6 +1,6 @@
 "use strict";
 
-const SW_VERSION = "skysense-v4";
+const SW_VERSION = "skysense-v5";
 const CACHE_PREFIX = "skysense-";
 const STATIC_CACHE = `${SW_VERSION}-static`;
 const PAGE_CACHE = `${SW_VERSION}-pages`;
@@ -28,7 +28,7 @@ const PRECACHE_STATIC_ASSETS = [
 ];
 
 const PRECACHE_CORE_PAGES = [
-    "/index.html",
+    "/",
     OFFLINE_FALLBACK_URL
 ];
 
@@ -51,10 +51,23 @@ function isLocalStaticAsset(pathname) {
 }
 
 function normalizePageKey(url) {
-    if (url.pathname === "/") {
-        return "/index.html";
+    const pathname = url.pathname;
+    if (pathname === "/" || pathname === "/index.html") {
+        return "/";
     }
-    return url.pathname;
+    if (pathname === "/grafik.html" || pathname === "/grafik/") {
+        return "/grafik";
+    }
+    if (pathname === "/riwayat.html" || pathname === "/riwayat/") {
+        return "/riwayat";
+    }
+    if (pathname === "/status.html" || pathname === "/status/") {
+        return "/status";
+    }
+    if (pathname === "/camera.html" || pathname === "/camera" || pathname === "/tentang/") {
+        return "/tentang";
+    }
+    return pathname;
 }
 
 async function precacheGroup(cacheName, urls) {
@@ -109,7 +122,7 @@ async function handleNavigationRequest(request, url) {
 
     try {
         const networkResponse = await fetch(request);
-        if (networkResponse && networkResponse.ok && networkResponse.type === "basic") {
+        if (networkResponse && networkResponse.ok && networkResponse.type === "basic" && !networkResponse.redirected) {
             await pageCache.put(cacheKey, networkResponse.clone());
         }
         return networkResponse;
